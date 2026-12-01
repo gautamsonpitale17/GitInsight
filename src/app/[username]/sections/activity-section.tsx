@@ -1,5 +1,4 @@
 import Link from "next/link";
-import GitBranch from "lucide-react/dist/esm/icons/git-branch.mjs";
 import { LazyActivityTimeline } from "@/components/dashboard/chart-components";
 import { GridCell } from "@/components/dashboard/skeletons";
 import { Section } from "@/components/ui/Section";
@@ -20,7 +19,6 @@ export async function ActivitySection({ username }: ActivitySectionProps) {
       <Section
         title="Recent activity"
         subtitle="Public events from the last few pages of activity"
-        icon={GitBranch}
         embedded
         action={
           <Link

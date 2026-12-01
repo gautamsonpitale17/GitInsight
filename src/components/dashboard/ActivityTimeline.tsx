@@ -76,6 +76,18 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
     [groupedByDate],
   );
 
+  const groupedSections = useMemo(
+    () =>
+      dateKeys.map((dateKey, sectionIdx) => {
+        const dayItems = groupedByDate[dateKey] ?? [];
+        const startIndex = dateKeys
+          .slice(0, sectionIdx)
+          .reduce((sum, key) => sum + (groupedByDate[key]?.length ?? 0), 0);
+        return { dateKey, dayItems, startIndex };
+      }),
+    [dateKeys, groupedByDate],
+  );
+
   if (activities.length === 0) {
     return (
       <ChartEmptyState
@@ -85,23 +97,17 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
     );
   }
 
-  let itemIndex = 0;
-
   return (
     <div ref={containerRef} className="space-y-6">
-      {dateKeys.map((dateKey) => {
-        const dayItems = groupedByDate[dateKey] ?? [];
-
-        return (
+      {groupedSections.map(({ dateKey, dayItems, startIndex }) => (
           <section key={dateKey}>
             <StickyActivityDateHeader>
               {formatActivityDateHeading(dateKey)}
             </StickyActivityDateHeader>
             <ul className="mt-2 divide-y divide-gh-gray-2" role="list">
-              {dayItems.map((item) => {
+              {dayItems.map((item, idx) => {
                 const Icon = ACTIVITY_ICONS[item.type] ?? GitCommit;
-                const staggerIndex = itemIndex;
-                itemIndex += 1;
+                const staggerIndex = startIndex + idx;
 
                 return (
                   <li
@@ -120,11 +126,7 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
                         : undefined
                     }
                   >
-                    <div
-                      role="listitem"
-                      tabIndex={0}
-                      className="-mx-4 flex min-w-0 flex-col gap-1 px-4 py-2 transition-[background-color] duration-gh ease hover:bg-[var(--color-canvas-subtle)] focus-visible:bg-[var(--color-canvas-subtle)] sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-3"
-                    >
+                    <div className="-mx-4 flex min-w-0 flex-col gap-1 px-4 py-2 transition-[background-color] duration-gh ease hover:bg-[var(--color-canvas-subtle)] sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-3">
                       <div className="flex min-w-0 items-start gap-2 sm:gap-3">
                         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gh-gray-0 text-gh-gray-5">
                           <Icon className="h-4 w-4" aria-hidden />
@@ -165,8 +167,7 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
               })}
             </ul>
           </section>
-        );
-      })}
+      ))}
 
       {hasMore ? (
         <button

@@ -1,4 +1,4 @@
-import { cacheFreshKey, CacheKeys, redis } from "@/lib/cache";
+import { getUsernameCacheKeys, redis } from "@/lib/cache";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -11,24 +11,15 @@ function isAuthorized(request: Request): boolean {
   }
 
   const provided = request.headers.get("X-Invalidate-Secret");
-  return provided === expected;
-}
+  if (!provided || provided.length !== expected.length) {
+    return false;
+  }
 
-function usernameKeys(username: string): string[] {
-  const userKey = CacheKeys.user(username);
-  const eventsKey = CacheKeys.events(username);
-
-  return [
-    userKey,
-    cacheFreshKey(userKey),
-    CacheKeys.repos(username),
-    CacheKeys.languages(username),
-    eventsKey,
-    cacheFreshKey(eventsKey),
-    CacheKeys.stars(username),
-    CacheKeys.streaks(username),
-    CacheKeys.network(username),
-  ];
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    mismatch |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return mismatch === 0;
 }
 
 export async function POST(request: Request) {
@@ -53,7 +44,7 @@ export async function POST(request: Request) {
   }
 
   const normalized = username.trim();
-  const keys = usernameKeys(normalized);
+  const keys = getUsernameCacheKeys(normalized);
 
   await redis.del(...keys);
 

@@ -9,9 +9,11 @@
     "build:analyze": "cross-env ANALYZE=true next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "check:overflow": "node scripts/check-overflow.mjs",
     "validate:viewports": "node scripts/validate-viewports.mjs",
-    "test": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --import ./tests/unit/register-paths.mjs --test tests/unit/*.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },

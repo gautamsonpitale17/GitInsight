@@ -182,6 +182,7 @@ export async function GET(_request: Request, context: RouteContext) {
               minWidth: 360,
             }}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse requires standard img */}
             <img
               src={data.avatarUrl}
               alt=""

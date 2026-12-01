@@ -6,11 +6,14 @@ import {
   ReposSkeleton,
   StreakStatsSkeleton,
 } from "@/components/dashboard/skeletons";
+import { SkeletonBox } from "@/components/ui/SkeletonBox";
 import { SmartErrorBoundary } from "@/components/ui/SmartErrorBoundary";
 import type { ProfileTabId } from "@/lib/profile-tabs";
 import { ActivitySection } from "./sections/activity-section";
 import { ChartsSection } from "./sections/charts-section";
 import { HeatmapSection } from "./sections/heatmap-section";
+import { InsightsSection } from "./sections/insights-section";
+import { LanguagesSection } from "./sections/languages-section";
 import { ReposSection } from "./sections/repos-section";
 import { StreakSection } from "./sections/streak-section";
 
@@ -62,6 +65,22 @@ export function ProfileDashboard({ username, tab }: ProfileDashboardProps) {
         </TabPanelGrid>
       );
 
+    case "insights":
+      return (
+        <TabPanelGrid>
+          <SmartErrorBoundary sectionName="Insights">
+            <Suspense fallback={<SkeletonBox h={240} />}>
+              <InsightsSection username={username} />
+            </Suspense>
+          </SmartErrorBoundary>
+          <SmartErrorBoundary sectionName="Languages">
+            <Suspense fallback={<SkeletonBox h={140} />}>
+              <LanguagesSection username={username} />
+            </Suspense>
+          </SmartErrorBoundary>
+        </TabPanelGrid>
+      );
+
     case "overview":
     default:
       return (
@@ -74,6 +93,11 @@ export function ProfileDashboard({ username, tab }: ProfileDashboardProps) {
           <SmartErrorBoundary sectionName="Commit frequency">
             <Suspense fallback={<ChartsSkeleton />}>
               <ChartsSection username={username} />
+            </Suspense>
+          </SmartErrorBoundary>
+          <SmartErrorBoundary sectionName="Languages">
+            <Suspense fallback={<SkeletonBox h={120} />}>
+              <LanguagesSection username={username} narrow />
             </Suspense>
           </SmartErrorBoundary>
         </TabPanelGrid>

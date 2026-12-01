@@ -38,7 +38,7 @@ export function KeyboardShortcutsHelp({ open, onClose }: KeyboardShortcutsHelpPr
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="no-print mx-4 w-full max-w-md rounded-card border border-gh-gray-2 bg-gh-surface p-0 text-gh-gray-7 shadow-xl backdrop:bg-black/40"
+      className="no-print apple-glass mx-4 w-full max-w-md rounded-xl border border-[var(--color-border-default)] p-0 text-gh-gray-7 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
       aria-labelledby="keyboard-shortcuts-title"
       aria-describedby="keyboard-shortcuts-desc"
     >

@@ -16,8 +16,26 @@ type CacheStatsResponse = {
   rateLimit: Awaited<ReturnType<typeof getRateLimitState>>;
 };
 
-function isDebugRequest(request: Request): boolean {
-  return request.headers.get("X-Debug") === "true";
+function isAuthorized(request: Request): boolean {
+  if (process.env.NODE_ENV === "development" && request.headers.get("X-Debug") === "true") {
+    return true;
+  }
+
+  const expected = process.env.CACHE_SECRET;
+  if (!expected) {
+    return false;
+  }
+
+  const provided = request.headers.get("X-Cache-Secret");
+  if (!provided || provided.length !== expected.length) {
+    return false;
+  }
+
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    mismatch |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return mismatch === 0;
 }
 
 async function getKeyStats(redisKey: string): Promise<CacheKeyStats> {
@@ -31,14 +49,18 @@ async function getKeyStats(redisKey: string): Promise<CacheKeyStats> {
 function buildUsernameKeySpecs(username: string): Array<{ name: string; redisKey: string }> {
   const userKey = CacheKeys.user(username);
   const eventsKey = CacheKeys.events(username);
+  const contributionsKey = CacheKeys.contributions(username);
 
   return [
     { name: "user", redisKey: userKey },
     { name: "user:fresh", redisKey: cacheFreshKey(userKey) },
+    { name: "social", redisKey: CacheKeys.social(username) },
     { name: "repos", redisKey: CacheKeys.repos(username) },
     { name: "languages", redisKey: CacheKeys.languages(username) },
     { name: "events", redisKey: eventsKey },
     { name: "events:fresh", redisKey: cacheFreshKey(eventsKey) },
+    { name: "contributions", redisKey: contributionsKey },
+    { name: "contributions:fresh", redisKey: cacheFreshKey(contributionsKey) },
     { name: "stars", redisKey: CacheKeys.stars(username) },
     { name: "streaks", redisKey: CacheKeys.streaks(username) },
     { name: "network", redisKey: CacheKeys.network(username) },
@@ -46,7 +68,7 @@ function buildUsernameKeySpecs(username: string): Array<{ name: string; redisKey
 }
 
 export async function GET(request: Request) {
-  if (!isDebugRequest(request)) {
+  if (!isAuthorized(request)) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 

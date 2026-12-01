@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import Flame from "lucide-react/dist/esm/icons/flame.mjs";
-import { Area } from "recharts/es6/cartesian/Area";
-import { AreaChart } from "recharts/es6/chart/AreaChart";
+import { Bar } from "recharts/es6/cartesian/Bar";
+import { BarChart } from "recharts/es6/chart/BarChart";
+import { Cell } from "recharts/es6/component/Cell";
 import { ResponsiveContainer } from "recharts/es6/component/ResponsiveContainer";
 import { Tooltip } from "recharts/es6/component/Tooltip";
 import { ChartFigure } from "@/components/accessibility/ChartFigure";
@@ -14,8 +14,8 @@ import { EMPTY_COPY, formatCount, formatDateKey, formatDisplayDate } from "@/lib
 import { colorVar } from "@/lib/theme-colors";
 import type { StreakTimelinePoint } from "@/types/github";
 
-const TIMELINE_HEIGHT = 80;
-const LINE_WIDTH = 1.5;
+const TIMELINE_HEIGHT = 88;
+const BAR_RADIUS: [number, number, number, number] = [2, 2, 1, 1];
 
 type StreakTimelineProps = {
   data: StreakTimelinePoint[];
@@ -52,18 +52,18 @@ function TimelineTooltip({ active, payload }: TimelineTooltipProps) {
   }
 
   return (
-    <div className="rounded border border-gh-gray-2 bg-gh-surface px-2 py-1 text-xs shadow-sm">
-      <p className="text-gh-gray-5">{point.tooltipDate}</p>
+    <div className="chart-tooltip rounded-lg px-3 py-2 text-xs shadow-lg">
+      <p className="opacity-75">{point.tooltipDate}</p>
       {point.active ? (
-        <p className="font-medium text-gh-gray-7">
+        <p className="font-medium">
           <span className="gh-stat-number">{formatCount(point.streakLength)}</span>
           -day streak
           {point.inCurrentStreak ? (
-            <span className="ml-1 text-gh-green-text">· current</span>
+            <span className="ml-1 text-[#30d158]">· current</span>
           ) : null}
         </p>
       ) : (
-        <p className="font-medium text-gh-gray-6">No push activity</p>
+        <p className="font-medium opacity-90">No push activity</p>
       )}
     </div>
   );
@@ -93,20 +93,30 @@ export function StreakTimeline({ data }: StreakTimelineProps) {
     : `Streak timeline for the last ${STREAK_TIMELINE_DAYS} days. No push activity in this window.`;
 
   if (!hasActivity) {
-    return (
-      <ChartEmptyState
-        icon={<Flame strokeWidth={1.5} />}
-        message={EMPTY_COPY.streakTimeline}
-      />
-    );
+    return <ChartEmptyState message={EMPTY_COPY.streakTimeline} />;
   }
 
   return (
     <div className="streak-timeline w-full min-w-0">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gh-gray-5">
-        Streak timeline
-        <span className="sr-only">, last {STREAK_TIMELINE_DAYS} days</span>
-      </p>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-gh-gray-5">
+          {STREAK_TIMELINE_DAYS}-day streak progression
+        </p>
+        <div className="flex items-center gap-3 text-[11px] text-gh-gray-5">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#30d158]" aria-hidden />
+            Current
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: colorVar.accentGreen }}
+              aria-hidden
+            />
+            Prior
+          </span>
+        </div>
+      </div>
       <ChartFigure
         label={chartLabel}
         className={[
@@ -123,34 +133,43 @@ export function StreakTimeline({ data }: StreakTimelineProps) {
         >
           {isInView ? (
             <ResponsiveContainer width="100%" height={TIMELINE_HEIGHT} minWidth={0}>
-              <AreaChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+              <BarChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barCategoryGap={1}>
+                <defs>
+                  <linearGradient id="streakBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={colorVar.accentGreen} stopOpacity={0.9} />
+                    <stop offset="100%" stopColor={colorVar.accentGreen} stopOpacity={0.35} />
+                  </linearGradient>
+                  <linearGradient id="streakCurrentGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#30d158" stopOpacity={1} />
+                    <stop offset="100%" stopColor={colorVar.accentGreenEmphasis} stopOpacity={0.5} />
+                  </linearGradient>
+                </defs>
                 <Tooltip
                   content={<TimelineTooltip />}
-                  cursor={{
-                    stroke: colorVar.chartCursorGreen,
-                    strokeWidth: 1,
-                    strokeDasharray: "3 3",
-                  }}
+                  cursor={{ fill: colorVar.chartCursorGreen }}
                   isAnimationActive={animate}
                 />
-                <Area
-                  type="stepAfter"
+                <Bar
                   dataKey="streakLength"
-                  stroke={colorVar.accentGreen}
-                  strokeWidth={LINE_WIDTH}
-                  fill={colorVar.accentGreenSubtle}
-                  fillOpacity={1}
-                  dot={false}
-                  activeDot={{
-                    r: 3,
-                    fill: colorVar.accentGreenEmphasis,
-                    stroke: colorVar.sparklineDotStroke,
-                    strokeWidth: 2,
-                  }}
+                  radius={BAR_RADIUS}
+                  background={{ fill: "var(--color-heatmap-0)", radius: 2 }}
                   isAnimationActive={animate}
-                  animationDuration={800}
-                />
-              </AreaChart>
+                  animationDuration={650}
+                >
+                  {chartData.map((point) => (
+                    <Cell
+                      key={point.date}
+                      fill={
+                        !point.active
+                          ? "transparent"
+                          : point.inCurrentStreak
+                            ? "url(#streakCurrentGrad)"
+                            : "url(#streakBarGrad)"
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           ) : (
             <div aria-hidden style={{ height: TIMELINE_HEIGHT }} />

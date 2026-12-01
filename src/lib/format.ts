@@ -11,25 +11,25 @@ const LOCALE = "en-US";
 
 /** Warm, encouraging empty-state copy (not robotic). */
 export const EMPTY_COPY = {
-  activity: "No public activity in this window — your next push will show up here.",
-  activitySection: "No public activity in this window — check back after the next push.",
+  activity: "No public activity in this window. Your next push will show up here.",
+  activitySection: "No public activity in this window. Check back after the next push.",
   commits: "No commit data in this range yet.",
-  commitsWeekday: "No weekday commit pattern yet — keep pushing to fill this chart.",
-  commitsHour: "No hourly commit pattern yet — activity will appear as you push.",
+  commitsWeekday: "No weekday commit pattern yet. Keep pushing to fill this chart.",
+  commitsHour: "No hourly commit pattern yet. Activity will appear as you push.",
   commitsWeekly: "No weekly commit history in this range yet.",
   contributions: (year: number) =>
-    `No contributions in ${year} yet — activity will appear here as you contribute on GitHub.`,
+    `No contributions in ${year} yet. Activity will appear here as you contribute on GitHub.`,
   heatmapDay: "No public push events on this day. Other contribution types may still count on GitHub.",
-  languages: "No language breakdown yet — code in your top repos will appear here.",
-  network: "No network stats available right now — try refreshing in a moment.",
+  languages: "No language breakdown yet. Code in your top repos will appear here.",
+  network: "No network stats available right now. Try refreshing in a moment.",
   networkFollowers: "No top followers to show yet.",
   networkFollowing: "No top following to show yet.",
-  insights: "No insights yet — activity will generate tips as you contribute.",
+  insights: "No insights yet. Activity will generate tips as you contribute.",
   repos: "No public repositories to show yet.",
   starred: "No starred repositories to highlight yet.",
-  streaks: "No streak stats yet — your first push starts the clock.",
-  streakTimeline: "No push activity in the last 90 days — your streak line will grow from here.",
-  topRepos: "No public repositories yet — create one on GitHub to see it here.",
+  streaks: "No streak stats yet. Your first push starts the clock.",
+  streakTimeline: "No push activity in the last 90 days. Your streak bars will grow from here.",
+  topRepos: "No public repositories yet. Create one on GitHub to see it here.",
 } as const;
 
 function parseDate(value: Date | string): Date | null {
@@ -210,17 +210,17 @@ function getMinutesUntilReset(resetAt: string | Date): number {
 /** User-facing rate-limit message with minutes until retry. */
 export function formatRateLimitMessage(resetAt?: string | Date | null): string {
   if (!resetAt) {
-    return "Rate limited by GitHub — try again in a few minutes.";
+    return "Rate limited by GitHub. Try again in a few minutes.";
   }
 
   const minutes = getMinutesUntilReset(resetAt);
   if (minutes <= 0) {
-    return "Rate limited by GitHub — try again in a moment.";
+    return "Rate limited by GitHub. Try again in a moment.";
   }
   if (minutes === 1) {
-    return "Rate limited by GitHub — try again in 1 minute.";
+    return "Rate limited by GitHub. Try again in 1 minute.";
   }
-  return `Rate limited by GitHub — try again in ${formatCount(minutes)} minutes.`;
+  return `Rate limited by GitHub. Try again in ${formatCount(minutes)} minutes.`;
 }
 
 function isRateLimitMessage(message: string): boolean {
@@ -244,7 +244,7 @@ export function formatUserErrorMessage(
   }
 
   if (message === GITHUB_API_TIMEOUT_MESSAGE) {
-    return "GitHub is taking longer than usual — we're refreshing this section automatically.";
+    return "GitHub is taking longer than usual. We're refreshing this section automatically.";
   }
 
   if (message === USER_NOT_FOUND_MESSAGE) {
@@ -256,7 +256,7 @@ export function formatUserErrorMessage(
   }
 
   if (/timeout/i.test(message)) {
-    return "GitHub is taking longer than usual — wait a moment and try again.";
+    return "GitHub is taking longer than usual. Wait a moment and try again.";
   }
 
   return message;

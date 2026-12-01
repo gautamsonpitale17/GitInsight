@@ -1,5 +1,6 @@
 import "server-only";
 
+import { after } from "next/server";
 import { Redis } from "@upstash/redis/cloudflare";
 
 interface MemoryCacheEntry {
@@ -9,6 +10,7 @@ interface MemoryCacheEntry {
 
 const MEMORY_CACHE_MAX_ENTRIES = 500;
 const MEMORY_CACHE_GLOBAL_KEY = "__gitInsightMemoryCache";
+const MEMORY_LIST_GLOBAL_KEY = "__gitInsightMemoryListCache";
 
 function getMemoryCacheStore(): Map<string, MemoryCacheEntry> {
   const globalStore = globalThis as Record<string, unknown>;
@@ -19,6 +21,18 @@ function getMemoryCacheStore(): Map<string, MemoryCacheEntry> {
 
   const created = new Map<string, MemoryCacheEntry>();
   globalStore[MEMORY_CACHE_GLOBAL_KEY] = created;
+  return created;
+}
+
+function getMemoryListStore(): Map<string, { values: unknown[]; expiresAtMs: number }> {
+  const globalStore = globalThis as Record<string, unknown>;
+  const existing = globalStore[MEMORY_LIST_GLOBAL_KEY];
+  if (existing instanceof Map) {
+    return existing as Map<string, { values: unknown[]; expiresAtMs: number }>;
+  }
+
+  const created = new Map<string, { values: unknown[]; expiresAtMs: number }>();
+  globalStore[MEMORY_LIST_GLOBAL_KEY] = created;
   return created;
 }
 
@@ -57,6 +71,7 @@ function writeMemoryEntry(
 
 function createInMemoryRedisFallback(): Redis {
   const store = getMemoryCacheStore();
+  const listStore = getMemoryListStore();
 
   return {
     get: async <T>(key: string) => {
@@ -72,10 +87,56 @@ function createInMemoryRedisFallback(): Redis {
       writeMemoryEntry(store, key, ttlSeconds, value);
       return "OK";
     },
+    incr: async (key: string) => {
+      const existing = readMemoryEntry(store, key);
+      const current = typeof existing?.value === "number" ? existing.value : Number(existing?.value ?? 0);
+      const next = Number.isFinite(current) ? current + 1 : 1;
+      const ttlSeconds = existing
+        ? Math.max(1, Math.ceil((existing.expiresAtMs - Date.now()) / 1000))
+        : 3600;
+      writeMemoryEntry(store, key, ttlSeconds, next);
+      return next;
+    },
+    expire: async (key: string, ttlSeconds: number) => {
+      const entry = readMemoryEntry(store, key);
+      if (entry) {
+        entry.expiresAtMs = Date.now() + Math.max(1, ttlSeconds) * 1000;
+        return 1;
+      }
+      const listEntry = listStore.get(key);
+      if (listEntry) {
+        listEntry.expiresAtMs = Date.now() + Math.max(1, ttlSeconds) * 1000;
+        return 1;
+      }
+      return 0;
+    },
+    lpush: async (key: string, ...elements: unknown[]) => {
+      const existing = listStore.get(key);
+      const validExisting =
+        existing && Date.now() < existing.expiresAtMs ? existing.values : [];
+      const nextValues = [...elements.reverse(), ...validExisting];
+      listStore.set(key, {
+        values: nextValues,
+        expiresAtMs: existing?.expiresAtMs ?? Date.now() + 86_400_000,
+      });
+      return nextValues.length;
+    },
+    ltrim: async (key: string, start: number, stop: number) => {
+      const existing = listStore.get(key);
+      if (!existing || Date.now() >= existing.expiresAtMs) {
+        return "OK";
+      }
+      const end = stop < 0 ? existing.values.length + stop + 1 : stop + 1;
+      existing.values = existing.values.slice(Math.max(0, start), end);
+      return "OK";
+    },
     del: async (...keys: string[]) => {
       let deleted = 0;
       for (const key of keys) {
         if (store.delete(key)) {
+          deleted += 1;
+        }
+        if (listStore.delete(key)) {
           deleted += 1;
         }
       }
@@ -136,6 +197,7 @@ export const redis: Redis = new Proxy({} as Redis, {
 
 export const CacheKeys = {
   user: (username: string) => `gi:user:${username.toLowerCase()}`,
+  social: (username: string) => `gi:social:${username.toLowerCase()}`,
   repos: (username: string) => `gi:repos:${username.toLowerCase()}`,
   languages: (username: string) => `gi:langs:${username.toLowerCase()}`,
   events: (username: string) => `gi:events:${username.toLowerCase()}`,
@@ -145,7 +207,29 @@ export const CacheKeys = {
   network: (username: string) => `gi:network:${username.toLowerCase()}`,
   rateLimit: () => "gi:ratelimit:global",
   exportRateLimit: (ip: string) => `gi:export:${ip}`,
+  refreshRateLimit: (ip: string) => `gi:refresh:${ip}`,
 } as const;
+
+export function getUsernameCacheKeys(username: string): string[] {
+  const userKey = CacheKeys.user(username);
+  const eventsKey = CacheKeys.events(username);
+  const contributionsKey = CacheKeys.contributions(username);
+
+  return [
+    userKey,
+    cacheFreshKey(userKey),
+    CacheKeys.social(username),
+    CacheKeys.repos(username),
+    CacheKeys.languages(username),
+    eventsKey,
+    cacheFreshKey(eventsKey),
+    contributionsKey,
+    cacheFreshKey(contributionsKey),
+    CacheKeys.stars(username),
+    CacheKeys.streaks(username),
+    CacheKeys.network(username),
+  ];
+}
 
 export type CacheStatus = "HIT" | "STALE" | "MISS";
 
@@ -184,7 +268,11 @@ const DASHBOARD_SECTION_REDIS_KEY: Record<
   starred: CacheKeys.stars,
 };
 
-const SWR_DASHBOARD_SECTIONS = new Set<DashboardCacheSection>(["profile", "activity"]);
+const SWR_DASHBOARD_SECTIONS = new Set<DashboardCacheSection>([
+  "profile",
+  "activity",
+  "contributions",
+]);
 
 const REDIS_COLD_CONNECTION_MS = 2_000;
 const warnedColdRedisOperations = new Set<string>();
@@ -285,7 +373,7 @@ function buildDashboardMgetKeys(username: string): {
   return { keys, sectionKeyIndex, freshKeyIndex };
 }
 
-/** Batch-read all 7 dashboard cache keys (plus SWR fresh markers) in one mget. */
+/** Batch-read all dashboard cache keys (plus SWR fresh markers) in one mget. */
 export async function getDashboardCacheBatch(username: string): Promise<DashboardCacheBatch> {
   const normalizedUsername = username.trim();
   const { keys, sectionKeyIndex, freshKeyIndex } = buildDashboardMgetKeys(normalizedUsername);
@@ -390,24 +478,31 @@ async function storeSWRValue<T>(
   ]);
 }
 
-function scheduleBackgroundRevalidation<T>(
+export function scheduleBackgroundRevalidation<T>(
   key: string,
   fetcher: () => Promise<T>,
   ttlSeconds: number,
   staleTtlSeconds: number,
 ): void {
-  const revalidate = () => {
-    void dedupeInFlightRequest(key, fetcher)
-      .then((fresh) => storeSWRValue(key, fresh, ttlSeconds, staleTtlSeconds))
-      .catch(() => {
-        // Keep serving stale data if background revalidation fails.
-      });
+  const revalidate = async () => {
+    try {
+      const fresh = await dedupeInFlightRequest(key, fetcher);
+      await storeSWRValue(key, fresh, ttlSeconds, staleTtlSeconds);
+    } catch {
+      // Keep serving stale data if background revalidation fails.
+    }
   };
 
-  if (typeof setImmediate === "function") {
-    setImmediate(revalidate);
-  } else {
-    void Promise.resolve().then(revalidate);
+  try {
+    after(revalidate);
+  } catch {
+    if (typeof setImmediate === "function") {
+      setImmediate(() => {
+        void revalidate();
+      });
+    } else {
+      void Promise.resolve().then(revalidate);
+    }
   }
 }
 

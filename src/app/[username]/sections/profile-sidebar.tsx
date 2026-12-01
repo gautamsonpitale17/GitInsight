@@ -17,11 +17,6 @@ type ProfileSidebarProps = {
   username: string;
 };
 
-type ProfileCompletenessBlockProps = ProfileSidebarProps & {
-  /** Renders a sidebar divider before the completeness card. */
-  dividerBefore?: boolean;
-};
-
 export async function ProfileSidebarContent({ username }: ProfileSidebarProps) {
   const { profile, error, resetAt } = await getDashboardProfile(username);
 
@@ -40,27 +35,18 @@ export async function ProfileSidebarContent({ username }: ProfileSidebarProps) {
     : [];
 
   return (
-    <ProfileSidebarDetails
-      username={username}
-      profile={profile}
-      socialLinks={socialLinks}
-    />
-  );
-}
-
-export async function ProfileCompletenessBlock({
-  username,
-  dividerBefore = false,
-}: ProfileCompletenessBlockProps) {
-  const { profile } = await getDashboardProfile(username);
-  if (!profile) {
-    return null;
-  }
-
-  return (
     <>
-      {dividerBefore ? <ProfileSidebarDivider /> : null}
-      <ProfileCompletenessSection result={profileCompletenessScore(profile)} />
+      <ProfileSidebarDetails
+        username={username}
+        profile={profile}
+        socialLinks={socialLinks}
+      />
+      {profile ? (
+        <>
+          <ProfileSidebarDivider />
+          <ProfileCompletenessSection result={profileCompletenessScore(profile)} />
+        </>
+      ) : null}
     </>
   );
 }

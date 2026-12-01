@@ -1,8 +1,7 @@
-import { fetchUserContributions } from "@/lib/contributions";
 import { apiErrorResponse, apiJsonResponse } from "@/lib/api-route";
-import { cacheWithSWR, CacheKeys, isCacheWarmRequest } from "@/lib/cache";
+import { isCacheWarmRequest } from "@/lib/cache";
 import { handleGithubApiRouteError, UserNotFoundError } from "@/lib/github-route";
-import { GITHUB_API_TIMEOUT_MS, withTimeout } from "@/lib/timeout";
+import { getCachedUserContributions } from "@/lib/github-services";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,21 +16,12 @@ export async function GET(request: Request) {
       return apiErrorResponse({ error: "username query parameter is required" }, 400, { request });
     }
 
-    const { data, status } = await cacheWithSWR(
-      CacheKeys.contributions(username),
-      () =>
-        withTimeout(
-          fetchUserContributions(username, {
-            onUserNotFound: () => {
-              throw new UserNotFoundError();
-            },
-          }),
-          GITHUB_API_TIMEOUT_MS,
-        ),
-      300,
-      3600,
-      { skipWrite: isCacheWarmRequest(request) },
-    );
+    const { data, status } = await getCachedUserContributions(username, {
+      skipWrite: isCacheWarmRequest(request),
+      onUserNotFound: () => {
+        throw new UserNotFoundError();
+      },
+    });
 
     return apiJsonResponse(
       data,

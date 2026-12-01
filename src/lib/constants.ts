@@ -1,10 +1,10 @@
 /** Dashboard data is considered stale after this many seconds (matches page `revalidate`). */
 export const DASHBOARD_FRESH_MAX_AGE_SECONDS = 300;
 
-/** Repository URL for the "Star on GitHub" badge (override via env). */
+/** Repository URL for GitHub links (override via NEXT_PUBLIC_GITHUB_REPO_URL). */
 export const GITHUB_REPO_URL =
-  process.env.NEXT_PUBLIC_GITHUB_REPO_URL ??
-  "https://github.com/your-username/GitInsight";
+  process.env.NEXT_PUBLIC_GITHUB_REPO_URL?.trim() ||
+  "https://github.com/gautamsonpitale17/GitInsight";
 
 /** Default language color (GitHub muted foreground). */
 export const LANGUAGE_COLOR_FALLBACK = "var(--color-language-fallback)";

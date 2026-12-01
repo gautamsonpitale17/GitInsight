@@ -207,9 +207,19 @@ export function useKeyboardShortcuts({ username }: UseKeyboardShortcutsOptions) 
       }
     }
 
+    const handleOpenEvent = () => {
+      setHelpOpen(true);
+      announce("Keyboard shortcuts help opened");
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("gitinsight:open-shortcuts", handleOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("gitinsight:open-shortcuts", handleOpenEvent);
+    };
   }, [
+    announce,
     closeHelp,
     exportDashboard,
     focusSearch,

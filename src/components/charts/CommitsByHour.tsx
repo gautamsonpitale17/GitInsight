@@ -3,25 +3,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContainerWidth } from "@/hooks/useContainerWidth";
 import { createPortal } from "react-dom";
-import { HeatmapLevelLegend } from "@/components/accessibility/HeatmapLevelLegend";
 import { ChartEmptyState } from "@/components/ui/ChartEmptyState";
 import { EMPTY_COPY } from "@/lib/format";
 import { getClampedTooltipPosition } from "@/lib/tooltip-position";
 import { useInView } from "@/hooks/useInView";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { heatmapLevelVar } from "@/lib/theme-colors";
-import type { HeatmapLevel } from "@/types/github";
 
 const HOURS = 24;
-const CELL_HEIGHT = 28;
-
-const LABEL_ROW_HEIGHT = 16;
-const CHART_TOP = 0;
+const BAR_AREA_HEIGHT = 120;
+const LABEL_ROW_HEIGHT = 22;
+const CHART_TOP = 6;
+const BAR_GAP = 4;
 
 /** Fixed SVG coordinate space; rendered width scales to 100% of the container. */
 const VIEWBOX_WIDTH = 360;
-const VIEWBOX_HEIGHT = CHART_TOP + CELL_HEIGHT + LABEL_ROW_HEIGHT;
-const CELL_WIDTH = VIEWBOX_WIDTH / HOURS;
+const VIEWBOX_HEIGHT = CHART_TOP + BAR_AREA_HEIGHT + LABEL_ROW_HEIGHT;
+const SLOT_WIDTH = VIEWBOX_WIDTH / HOURS;
+const BAR_WIDTH = Math.max(6, SLOT_WIDTH - BAR_GAP);
 
 const HOUR_TICKS_DEFAULT: { hour: number; label: string }[] = [
   { hour: 0, label: "12am" },
@@ -48,7 +46,6 @@ export interface CommitsByHourProps {
 interface HourCell {
   hour: number;
   count: number;
-  level: HeatmapLevel;
 }
 
 interface TooltipState {
@@ -56,22 +53,6 @@ interface TooltipState {
   left: number;
   top: number;
   transform: string;
-}
-
-function getHeatmapLevel(count: number): HeatmapLevel {
-  if (count <= 0) {
-    return 0;
-  }
-  if (count <= 3) {
-    return 1;
-  }
-  if (count <= 6) {
-    return 2;
-  }
-  if (count <= 9) {
-    return 3;
-  }
-  return 4;
 }
 
 function normalizeHourData(data: number[]): number[] {
@@ -154,12 +135,12 @@ export function CommitsByHour({ data }: CommitsByHourProps) {
       counts.map((count, hour) => ({
         hour,
         count,
-        level: getHeatmapLevel(count),
       })),
     [counts],
   );
 
   const peakHour = useMemo(() => findPeakHour(counts), [counts]);
+  const maxCount = useMemo(() => Math.max(...counts, 1), [counts]);
   const totalCount = useMemo(() => counts.reduce((sum, n) => sum + n, 0), [counts]);
 
   const clearHideTimeout = useCallback(() => {
@@ -169,10 +150,10 @@ export function CommitsByHour({ data }: CommitsByHourProps) {
     }
   }, []);
 
-  const handleCellMouseEnter = useCallback(
-    (event: React.MouseEvent<SVGRectElement>, cell: HourCell) => {
+  const showTooltipForTarget = useCallback(
+    (target: SVGRectElement, cell: HourCell) => {
       clearHideTimeout();
-      const position = getClampedTooltipPosition(event.currentTarget.getBoundingClientRect());
+      const position = getClampedTooltipPosition(target.getBoundingClientRect());
       setTooltip({
         cell,
         left: position.left,
@@ -182,6 +163,20 @@ export function CommitsByHour({ data }: CommitsByHourProps) {
       setTooltipVisible(true);
     },
     [clearHideTimeout],
+  );
+
+  const handleCellMouseEnter = useCallback(
+    (event: React.MouseEvent<SVGRectElement>, cell: HourCell) => {
+      showTooltipForTarget(event.currentTarget, cell);
+    },
+    [showTooltipForTarget],
+  );
+
+  const handleCellFocus = useCallback(
+    (event: React.FocusEvent<SVGRectElement>, cell: HourCell) => {
+      showTooltipForTarget(event.currentTarget, cell);
+    },
+    [showTooltipForTarget],
   );
 
   const handleCellMouseLeave = useCallback(() => {
@@ -214,37 +209,93 @@ export function CommitsByHour({ data }: CommitsByHourProps) {
           className="block h-auto w-full overflow-visible"
           preserveAspectRatio="xMidYMin meet"
         >
-          {cells.map((cell) => (
-            <rect
-              key={cell.hour}
-              x={cell.hour * CELL_WIDTH}
-              y={CHART_TOP}
-              width={CELL_WIDTH}
-              height={CELL_HEIGHT}
-              rx={2}
-              ry={2}
-              fill={heatmapLevelVar(cell.level)}
-              className={
-                useCellAnimation
-                  ? `heatmap-cell-enter${isInView ? " is-inview" : ""}`
-                  : undefined
-              }
-              style={
-                useCellAnimation
-                  ? { animationDelay: `${cell.hour * 10}ms` }
-                  : undefined
-              }
-              aria-label={formatTooltip(cell.hour, cell.count)}
-              onMouseEnter={(event) => handleCellMouseEnter(event, cell)}
-              onMouseLeave={handleCellMouseLeave}
-            />
-          ))}
+          <defs>
+            <linearGradient id="hourBarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-accent-green)" stopOpacity={0.95} />
+              <stop offset="100%" stopColor="var(--color-accent-green)" stopOpacity={0.42} />
+            </linearGradient>
+            <linearGradient id="hourPeakBarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#30d158" stopOpacity={1} />
+              <stop offset="100%" stopColor="var(--color-accent-green-emphasis)" stopOpacity={0.55} />
+            </linearGradient>
+          </defs>
+
+          {cells.map((cell) => {
+            const x = cell.hour * SLOT_WIDTH + BAR_GAP / 2;
+            const barHeight =
+              cell.count > 0
+                ? Math.max(8, Math.round((cell.count / maxCount) * BAR_AREA_HEIGHT))
+                : 0;
+            const y = CHART_TOP + BAR_AREA_HEIGHT - barHeight;
+            const isPeak = cell.hour === peakHour && cell.count > 0;
+
+            return (
+              <g key={cell.hour}>
+                <rect
+                  x={x}
+                  y={CHART_TOP}
+                  width={BAR_WIDTH}
+                  height={BAR_AREA_HEIGHT}
+                  rx={3}
+                  ry={3}
+                  fill="var(--color-heatmap-0)"
+                  aria-hidden="true"
+                />
+                {barHeight > 0 ? (
+                  <rect
+                    x={x}
+                    y={y}
+                    width={BAR_WIDTH}
+                    height={barHeight}
+                    rx={3}
+                    ry={3}
+                    fill={isPeak ? "url(#hourPeakBarGrad)" : "url(#hourBarGrad)"}
+                    tabIndex={0}
+                    className={
+                      useCellAnimation
+                        ? `cursor-pointer heatmap-cell-enter${isInView ? " is-inview" : ""}`
+                        : "cursor-pointer"
+                    }
+                    style={
+                      useCellAnimation
+                        ? { animationDelay: `${cell.hour * 10}ms` }
+                        : undefined
+                    }
+                    aria-label={formatTooltip(cell.hour, cell.count)}
+                    onMouseEnter={(event) => handleCellMouseEnter(event, cell)}
+                    onMouseLeave={handleCellMouseLeave}
+                    onFocus={(event) => handleCellFocus(event, cell)}
+                    onBlur={handleCellMouseLeave}
+                    onClick={(event) => showTooltipForTarget(event.currentTarget, cell)}
+                  />
+                ) : (
+                  <rect
+                    x={x}
+                    y={CHART_TOP}
+                    width={BAR_WIDTH}
+                    height={BAR_AREA_HEIGHT}
+                    rx={3}
+                    ry={3}
+                    fill="transparent"
+                    tabIndex={0}
+                    className="cursor-pointer"
+                    aria-label={formatTooltip(cell.hour, cell.count)}
+                    onMouseEnter={(event) => handleCellMouseEnter(event, cell)}
+                    onMouseLeave={handleCellMouseLeave}
+                    onFocus={(event) => handleCellFocus(event, cell)}
+                    onBlur={handleCellMouseLeave}
+                    onClick={(event) => showTooltipForTarget(event.currentTarget, cell)}
+                  />
+                )}
+              </g>
+            );
+          })}
 
           {hourTicks.map(({ hour, label }) => (
             <text
               key={`${hour}-${label}`}
-              x={hour * CELL_WIDTH + CELL_WIDTH / 2}
-              y={CHART_TOP + CELL_HEIGHT + 12}
+              x={hour * SLOT_WIDTH + SLOT_WIDTH / 2}
+              y={CHART_TOP + BAR_AREA_HEIGHT + 14}
               textAnchor="middle"
               className="fill-fg-muted"
               fontSize={isNarrow ? 10 : 12}
@@ -264,8 +315,6 @@ export function CommitsByHour({ data }: CommitsByHourProps) {
           />
         ) : null}
       </div>
-
-      <HeatmapLevelLegend variant="activity" />
     </div>
   );
 }

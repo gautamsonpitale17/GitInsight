@@ -30,30 +30,26 @@ export function Section({
     <>
       <div
         className={cn(
-          "flex items-start justify-between gap-4 pb-4",
+          "flex items-start justify-between gap-4 pb-5",
           headerDivider && "border-b border-[var(--color-border-default)]",
         )}
       >
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {Icon ? (
               <Icon className="h-4 w-4 shrink-0 text-gh-gray-5" aria-hidden />
             ) : null}
-            {/* github.com profile section headings (.h4) — 16px / 600 / 24px */}
-            <h2 className="text-gh-h3 text-gh-gray-7">{title}</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-gh-gray-7 sm:text-xl">
+              {title}
+            </h2>
           </div>
           {subtitle ? (
-            <p className="text-gh-caption mt-1">{subtitle}</p>
+            <p className="mt-1 text-xs leading-relaxed text-gh-gray-5 sm:text-sm">{subtitle}</p>
           ) : null}
         </div>
         {action ? <div className="shrink-0 self-center">{action}</div> : null}
       </div>
-      <div
-        className={cn(
-          "section-card-body",
-          !headerDivider && "pt-1",
-        )}
-      >
+      <div className={cn("section-card-body", headerDivider ? "pt-5" : "pt-1")}>
         {children}
       </div>
     </>
@@ -68,13 +64,13 @@ export function Section({
   }
 
   return (
-    <Card as="section" className={className}>
+    <Card as="section" padding="lg" className={className}>
       {header}
     </Card>
   );
 }
 
-/** Subsection label inside a card (16px above, 12px below — grid-aligned). */
+/** Subsection label inside a card. */
 export function SectionSubheading({
   children,
   className,
@@ -85,7 +81,7 @@ export function SectionSubheading({
   return (
     <h3
       className={cn(
-        "section-in-card-title text-xs font-semibold uppercase tracking-wide text-gh-gray-5",
+        "section-in-card-title text-xs font-semibold uppercase tracking-wider text-gh-gray-5",
         className,
       )}
     >

@@ -26,7 +26,7 @@ export function getClampedTooltipPosition(
   const estimateWidth = options?.estimateWidth ?? TOOLTIP_ESTIMATE_WIDTH;
   const centerX = rect.left + rect.width / 2;
 
-  let flipLeft = centerX > window.innerWidth / 2;
+  const flipLeft = centerX > window.innerWidth / 2;
   let flipTop =
     !options?.preferBelow &&
     rect.top < estimateHeight + VIEWPORT_MARGIN + TRANSFORM_NUDGE;

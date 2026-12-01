@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export const SIDEBAR_DETAILS_SESSION_KEY = "gitinsight:dashboard-sidebar-details";
+
+const sidebarListeners = new Set<() => void>();
+
+function notifySidebarListeners() {
+  for (const listener of sidebarListeners) {
+    listener();
+  }
+}
 
 function readStoredOpen(): boolean {
   if (typeof window === "undefined") {
@@ -22,35 +30,39 @@ function writeStoredOpen(open: boolean): void {
   } catch {
     // sessionStorage unavailable
   }
+  notifySidebarListeners();
 }
+
+function subscribeSidebar(onChange: () => void) {
+  sidebarListeners.add(onChange);
+  return () => {
+    sidebarListeners.delete(onChange);
+  };
+}
+
+const subscribeEmpty = () => () => {};
 
 /**
  * Persists mobile profile "Details" panel open state in sessionStorage for the tab session.
  */
 export function useSidebarToggle() {
-  const [open, setOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setOpen(readStoredOpen());
-    setHydrated(true);
-  }, []);
+  const open = useSyncExternalStore(subscribeSidebar, readStoredOpen, () => false);
+  const hydrated = useSyncExternalStore(
+    subscribeEmpty,
+    () => true,
+    () => false,
+  );
 
   const toggle = useCallback(() => {
-    setOpen((previous) => {
-      const next = !previous;
-      writeStoredOpen(next);
-      return next;
-    });
+    writeStoredOpen(!readStoredOpen());
   }, []);
 
   const setOpenPersisted = useCallback((next: boolean) => {
-    setOpen(next);
     writeStoredOpen(next);
   }, []);
 
   return {
-    open: hydrated ? open : false,
+    open,
     toggle,
     setOpen: setOpenPersisted,
     hydrated,

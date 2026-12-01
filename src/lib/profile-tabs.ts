@@ -3,6 +3,7 @@ export const PROFILE_TABS = [
   { id: "repositories", label: "Repositories" },
   { id: "commits", label: "Commits" },
   { id: "streak", label: "Streak stats" },
+  { id: "insights", label: "Insights" },
 ] as const;
 
 export type ProfileTabId = (typeof PROFILE_TABS)[number]["id"];

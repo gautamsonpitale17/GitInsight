@@ -264,31 +264,37 @@ export async function fetchGitHubContributions(
   };
 }
 
-/** Resolves a user's `created_at` via REST and fetches their batched GraphQL contribution calendar. */
+/** Resolves a user's `created_at` (using cached value when available) and fetches their batched GraphQL contribution calendar. */
 export async function fetchUserContributions(
   username: string,
-  options?: { onUserNotFound?: () => never },
+  options?: { onUserNotFound?: () => never; createdAt?: string },
 ): Promise<ContributionsPayload> {
-  const userResponse = await fetchGitHub(`/users/${encodeURIComponent(username)}`);
+  let createdAt = options?.createdAt;
 
-  if (userResponse.status === 404 && options?.onUserNotFound) {
-    options.onUserNotFound();
-  }
+  if (!createdAt) {
+    const userResponse = await fetchGitHub(`/users/${encodeURIComponent(username)}`);
 
-  if (!userResponse.ok) {
-    const errorBody = await userResponse.text();
-    if (isGitHubRateLimitResponse(userResponse)) {
-      throw new GitHubGraphQLError(
-        `GitHub API request failed (${userResponse.status}): ${errorBody}`,
-        userResponse.status,
-        getGitHubRateLimitResetAt(userResponse),
-      );
+    if (userResponse.status === 404 && options?.onUserNotFound) {
+      options.onUserNotFound();
     }
-    throw new Error(`GitHub API request failed (${userResponse.status}): ${errorBody}`);
+
+    if (!userResponse.ok) {
+      const errorBody = await userResponse.text();
+      if (isGitHubRateLimitResponse(userResponse)) {
+        throw new GitHubGraphQLError(
+          `GitHub API request failed (${userResponse.status}): ${errorBody}`,
+          userResponse.status,
+          getGitHubRateLimitResetAt(userResponse),
+        );
+      }
+      throw new Error(`GitHub API request failed (${userResponse.status}): ${errorBody}`);
+    }
+
+    const user = (await userResponse.json()) as { created_at: string };
+    createdAt = user.created_at;
   }
 
-  const user = (await userResponse.json()) as { created_at: string };
-  const contributions = await fetchGitHubContributions(username, user.created_at);
+  const contributions = await fetchGitHubContributions(username, createdAt);
 
   if (!contributions) {
     throw new Error("Unable to load GitHub contribution calendar");

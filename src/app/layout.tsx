@@ -8,6 +8,7 @@ import { ThemeScript } from "@/components/ThemeScript";
 import { AxeDevTools } from "@/components/AxeDevTools";
 import { WebVitals } from "@/components/WebVitals";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { getAppBaseUrl } from "@/lib/app-url";
 import { DEFAULT_THEME } from "@/lib/theme-constants";
 import "./globals.css";
 
@@ -18,9 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://gitinsight.app",
-  ),
+  metadataBase: new URL(getAppBaseUrl()),
   title: {
     default: "GitInsight",
     template: "%s | GitInsight",
@@ -58,7 +57,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2da44e",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };
@@ -81,7 +80,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://api.github.com" />
         <link rel="preconnect" href="https://avatars.githubusercontent.com" crossOrigin="anonymous" />
       </head>
-      <body className="flex h-dvh max-h-dvh min-h-0 flex-col overflow-hidden bg-gh-gray-0 font-sans antialiased">
+      <body className="flex h-dvh max-h-dvh min-h-0 flex-col overflow-hidden bg-canvas font-sans antialiased">
         <ThemeProvider defaultTheme={DEFAULT_THEME} enableSystem={false}>
           <ToastProvider>
             <AxeDevTools />

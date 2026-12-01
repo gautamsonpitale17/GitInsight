@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { HeatmapChartSkeleton } from "@/components/dashboard/skeletons";
 import { SectionMessage } from "@/components/dashboard/SectionMessage";
+import { BentoReveal } from "@/components/ui/BentoReveal";
+import { Card } from "@/components/ui/Card";
 import { GitHubAvatar } from "@/components/ui/GitHubAvatar";
 import type { ContributionsPayload } from "@/lib/contributions";
 import { ghBtnSecondary } from "@/lib/interactive-classes";
@@ -156,49 +158,52 @@ export function PortfolioContributionHeatmap({
   const isLoading = !hasData && !error && (isRefreshing || !initialPayload);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <GitHubAvatar login={username} size={40} sizes="40px" priority />
-          <div className="min-w-0 text-left">
+    <BentoReveal>
+      <Card padding="md" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <GitHubAvatar login={username} size={36} sizes="36px" priority />
+            <div className="min-w-0 text-left">
+              <Link
+                href={`/${username}?tab=commits`}
+                className="gh-link truncate text-base font-semibold tracking-tight text-gh-gray-7"
+              >
+                @{username}
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/${username}?tab=commits`}
-              className="gh-link truncate text-base font-semibold text-gh-gray-7"
+              className={cn(
+                ghBtnSecondary,
+                "tap-target-mobile rounded-full px-4 py-1.5 text-sm font-medium text-gh-gray-6",
+              )}
             >
-              @{username}
+              Full dashboard
             </Link>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/${username}?tab=commits`}
-            className={cn(
-              ghBtnSecondary,
-              "tap-target-mobile rounded-full px-3 py-1.5 text-sm font-medium text-gh-gray-6",
-            )}
-          >
-            Full dashboard
-          </Link>
-        </div>
-      </div>
+        {error ? <SectionMessage message={error} resetAt={resetAt} variant="error" /> : null}
 
-      {error ? <SectionMessage message={error} resetAt={resetAt} variant="error" /> : null}
-
-      {isLoading ? (
-        <HeatmapChartSkeleton />
-      ) : hasData ? (
-        <LazyContributionHeatmap
-          cells={[]}
-          officialHeatmapByYear={payload!.heatmapByYear}
-          yearOptions={payload!.years}
-          contributionTotalsByYear={payload!.totalsByYear}
-          rollingYearContributions={payload!.rollingYear}
-          scrollContained={true}
-        />
-      ) : !error ? (
-        <SectionMessage message="No contribution data available for this account." variant="empty" />
-      ) : null}
-    </div>
+        {isLoading ? (
+          <HeatmapChartSkeleton />
+        ) : hasData ? (
+          <LazyContributionHeatmap
+            cells={[]}
+            officialHeatmapByYear={payload!.heatmapByYear}
+            yearOptions={payload!.years}
+            contributionTotalsByYear={payload!.totalsByYear}
+            rollingYearContributions={payload!.rollingYear}
+            scrollContained={true}
+            enableDayDetails={false}
+          />
+        ) : !error ? (
+          <SectionMessage message="No contribution data available for this account." variant="empty" />
+        ) : null}
+      </Card>
+    </BentoReveal>
   );
 }

@@ -2,23 +2,32 @@
 
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ui/Toast";
-import { RATE_LIMIT_MESSAGE } from "@/lib/dashboard-errors";
 
 type RateLimitToastEffectProps = {
   username: string;
+  isStale?: boolean;
+  isRateLimited?: boolean;
 };
 
 function sessionKey(username: string): string {
   return `gitinsight-rate-limit-toast:${username.toLowerCase()}`;
 }
 
-/** Shows a toast when GitHub API rate limits but cached dashboard data is still shown. */
-export function RateLimitToastEffect({ username }: RateLimitToastEffectProps) {
+/** Shows a toast once per session when GitHub API rate limits and cached data is displayed. */
+export function RateLimitToastEffect({
+  username,
+  isStale = false,
+  isRateLimited = false,
+}: RateLimitToastEffectProps) {
   const { info } = useToast();
   const shownRef = useRef(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") {
+      return;
+    }
+
+    if (!isStale && !isRateLimited) {
       return;
     }
 
@@ -33,49 +42,14 @@ export function RateLimitToastEffect({ username }: RateLimitToastEffectProps) {
       return;
     }
 
-    let cancelled = false;
-
-    async function probeRateLimit() {
-      const endpoints = ["user", "events"] as const;
-
-      for (const path of endpoints) {
-        if (cancelled || shownRef.current) {
-          return;
-        }
-
-        try {
-          const response = await fetch(
-            `/api/github/${path}?username=${encodeURIComponent(login)}`,
-            { cache: "no-store" },
-          );
-
-          const cacheStatus = response.headers.get("X-Cache");
-          const body = (await response.json().catch(() => null)) as {
-            error?: string;
-          } | null;
-
-          const isRateLimited =
-            response.status === 429 || body?.error === RATE_LIMIT_MESSAGE;
-          const servingStaleCache = response.ok && cacheStatus === "STALE";
-
-          if (isRateLimited || servingStaleCache) {
-            shownRef.current = true;
-            sessionStorage.setItem(storageKey, "1");
-            info("Rate limit reached — showing cached data");
-            return;
-          }
-        } catch {
-          // Ignore probe failures.
-        }
-      }
+    shownRef.current = true;
+    try {
+      sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Ignore storage quota / privacy mode errors.
     }
-
-    void probeRateLimit();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [info, username]);
+    info("Rate limit reached. Showing cached data.");
+  }, [info, isRateLimited, isStale, username]);
 
   return null;
 }

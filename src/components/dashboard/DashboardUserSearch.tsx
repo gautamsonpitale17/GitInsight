@@ -35,7 +35,7 @@ export function DashboardUserSearch({
     <form
       onSubmit={handleSearch}
       className={cn(
-        "no-print flex w-full min-w-0 items-center gap-2 rounded-md border border-gh-gray-2 bg-gh-surface px-3 py-1.5 shadow-sm focus-within:border-gh-blue focus-within:ring-2 focus-within:ring-gh-blue/20 sm:max-w-xs",
+        "no-print flex w-full min-w-0 items-center gap-2 rounded-full border border-[var(--color-border-default)] bg-gh-gray-0 px-3.5 py-1.5 focus-within:border-gh-blue focus-within:ring-2 focus-within:ring-gh-blue/25 sm:max-w-xs",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function DashboardUserSearch({
         placeholder="Search another user…"
         autoComplete="off"
         spellCheck={false}
-        className="min-w-0 flex-1 bg-transparent py-1 text-sm text-gh-gray-7 placeholder:text-gh-gray-5"
+        className="min-w-0 flex-1 appearance-none bg-transparent py-1 text-sm text-gh-gray-7 placeholder:text-gh-gray-5 focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
     </form>
   );

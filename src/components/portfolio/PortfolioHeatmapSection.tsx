@@ -25,7 +25,7 @@ export function PortfolioHeatmapSection() {
 
   return (
     <section
-      className="w-full"
+      className="mx-auto w-full max-w-[1160px] sm:px-6 lg:px-10"
       aria-label="Contribution heatmap"
       data-testid="portfolio-heatmap-section"
     >

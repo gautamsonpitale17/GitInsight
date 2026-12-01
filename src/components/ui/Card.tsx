@@ -6,18 +6,18 @@ export type CardPadding = "sm" | "md" | "lg" | "none";
 export type CardProps<T extends ElementType = "div"> = {
   children: ReactNode;
   className?: string;
-  /** sm = 12px, md = 16px (default), lg = 24px */
+  /** sm = 16px, md = 20-24px (default), lg = 24-32px */
   padding?: CardPadding;
   noBorder?: boolean;
-  /** Subtle border emphasis on hover (interactive / clickable cards). */
+  /** Tactile Apple scale lift and subtle surface shift on hover. */
   interactive?: boolean;
   as?: T;
 } & Omit<ComponentPropsWithoutRef<T>, "as" | "children" | "className">;
 
 const paddingClass: Record<CardPadding, string> = {
-  sm: "p-3",
-  md: "p-4",
-  lg: "p-6",
+  sm: "p-4",
+  md: "p-5 sm:p-6",
+  lg: "p-6 sm:p-8",
   none: "",
 };
 
@@ -32,16 +32,14 @@ export function Card<T extends ElementType = "div">({
 }: CardProps<T>) {
   const Component = as ?? "div";
 
-  // github.com .Box — border-radius 6px, 1px border rgb(209,217,224), padding 16px (md)
   return (
     <Component
       {...rest}
       className={cn(
-        "min-w-0 rounded-card bg-[var(--color-canvas-default)]",
+        "min-w-0 rounded-xl bg-[var(--gh-surface)]",
         !noBorder && "border border-[var(--color-border-default)]",
-        !noBorder &&
-          interactive &&
-          "transition-[border-color] duration-gh hover:border-[var(--color-border-muted)]",
+        interactive &&
+          "apple-bento-card hover:border-[var(--color-border-muted)] hover:bg-[var(--color-canvas-subtle-active)]",
         paddingClass[padding],
         className,
       )}

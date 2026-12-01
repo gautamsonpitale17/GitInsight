@@ -1,27 +1,40 @@
 "use client";
 
-import { Inter } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { emitNavigationStart } from "@/lib/navigation-events";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { readRecentSearches } from "@/lib/recent-searches";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2.mjs";
 import Search from "lucide-react/dist/esm/icons/search.mjs";
 import { SearchFieldSpinner } from "@/components/ui/SearchFieldSpinner";
 import { ghBtnPrimary, ghBtnSecondary } from "@/lib/interactive-classes";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["700"],
-});
-
 const EXAMPLE_USERNAMES = ["torvalds", "karpathy", "gautamsonpitale17"] as const;
+
+const subscribeEmpty = () => () => {};
 
 export function HomeSearchHero() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [debouncedUsername, setDebouncedUsername] = useState("");
   const [isPending, startTransition] = useTransition();
+  const mounted = useSyncExternalStore(
+    subscribeEmpty,
+    () => true,
+    () => false,
+  );
+  const recentSearches = useMemo(
+    () => (mounted ? readRecentSearches() : []),
+    [mounted],
+  );
   const trimmedUsername = username.trim();
   const isValidating =
     trimmedUsername.length > 0 && trimmedUsername !== debouncedUsername;
@@ -39,10 +52,6 @@ export function HomeSearchHero() {
       return;
     }
 
-    void fetch(`/api/github/user?username=${encodeURIComponent(debouncedUsername)}`, {
-      priority: "low",
-    }).catch(() => {});
-
     router.prefetch(`/${debouncedUsername}`);
   }, [debouncedUsername, router]);
 
@@ -51,7 +60,7 @@ export function HomeSearchHero() {
     if (!trimmed) return;
     emitNavigationStart();
     startTransition(() => {
-      router.push(`/${trimmed}`);
+      router.push(`/${encodeURIComponent(trimmed)}`);
     });
   }
 
@@ -60,27 +69,23 @@ export function HomeSearchHero() {
     navigateToUser(username);
   }
 
+  const recentOnly = recentSearches.filter(
+    (name) => !EXAMPLE_USERNAMES.some((ex) => ex.toLowerCase() === name.toLowerCase()),
+  );
+
   return (
     <section className="home-search-hero flex w-full flex-col items-center justify-center">
       <div className="w-full max-w-xl px-1 text-center sm:px-0">
-        <h1
-          className={`${inter.className} text-[28px] font-bold leading-tight tracking-tight text-gh-gray-7 sm:text-[40px] sm:leading-[1.1]`}
-        >
-          GitHub Activity Dashboard
-        </h1>
+        <h1 className="sr-only">GitInsight</h1>
 
-        <p className="text-gh-body-large text-readable-hero mt-4 text-gh-gray-5">
-          Paste any GitHub username to explore their public contribution data
-        </p>
-
-        <form onSubmit={handleSubmit} className="no-print mt-8 w-full">
-          <div className="flex flex-col gap-2 rounded-full border border-gh-gray-2 bg-gh-surface p-1.5 shadow-sm focus-within:border-gh-blue focus-within:ring-2 focus-within:ring-gh-blue/20 sm:flex-row sm:items-center">
+        <form onSubmit={handleSubmit} className="no-print mx-auto w-full">
+          <div className="flex flex-col gap-2 rounded-full border border-[var(--color-border-default)] bg-gh-surface p-1.5 shadow-lg focus-within:border-gh-blue focus-within:ring-2 focus-within:ring-gh-blue/25 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-2 px-3 sm:px-4">
               {isValidating ? (
                 <SearchFieldSpinner />
               ) : (
                 <Search
-                  className="h-5 w-5 shrink-0 text-gh-gray-4"
+                  className="h-4 w-4 shrink-0 text-gh-gray-4"
                   aria-hidden
                 />
               )}
@@ -96,13 +101,13 @@ export function HomeSearchHero() {
                 placeholder="GitHub username"
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-gh-gray-7 placeholder:text-gh-gray-5"
+                className="min-w-0 flex-1 appearance-none bg-transparent py-2.5 text-sm text-gh-gray-7 placeholder:text-gh-gray-5 focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
               />
             </div>
             <button
               type="submit"
               disabled={isPending}
-              className={`${ghBtnPrimary} tap-target-mobile shrink-0 gap-2 rounded-full px-6 py-2.5 sm:mr-0.5 disabled:cursor-wait disabled:opacity-90`}
+              className={`${ghBtnPrimary} tap-target-mobile shrink-0 gap-2 rounded-full px-5 py-2.5 sm:mr-0.5 disabled:cursor-wait disabled:opacity-90`}
             >
               {isPending ? (
                 <>
@@ -116,7 +121,7 @@ export function HomeSearchHero() {
           </div>
         </form>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <span className="w-full text-xs text-gh-gray-5 sm:w-auto sm:pr-1">
             Try:
           </span>
@@ -135,6 +140,25 @@ export function HomeSearchHero() {
             </Link>
           ))}
         </div>
+
+        {recentOnly.length > 0 ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs text-gh-gray-4">Recent:</span>
+            {recentOnly.map((name) => (
+              <Link
+                key={name}
+                href={`/${encodeURIComponent(name)}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateToUser(name);
+                }}
+                className="rounded-full border border-gh-gray-2 bg-gh-gray-0 px-2.5 py-0.5 text-xs text-gh-gray-6 transition-colors hover:border-gh-gray-3 hover:text-gh-gray-7"
+              >
+                @{name}
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );

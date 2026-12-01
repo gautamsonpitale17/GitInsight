@@ -10,7 +10,6 @@ import {
   isUserNotFoundError,
 } from "@/lib/dashboard-errors";
 import {
-  formatRateLimitMessage,
   formatUserErrorMessage,
   RATE_LIMIT_TITLE,
   USER_NOT_FOUND_TITLE,
@@ -49,7 +48,6 @@ function RateLimitCountdown({ resetAt }: { resetAt: string }) {
   const [remainingMs, setRemainingMs] = useState(() => getRemainingMs(resetAt));
 
   useEffect(() => {
-    setRemainingMs(getRemainingMs(resetAt));
     const intervalId = window.setInterval(() => {
       setRemainingMs(getRemainingMs(resetAt));
     }, 1000);
@@ -95,7 +93,7 @@ export default function UsernameDashboardError({
         {description}
       </p>
 
-      {showRateLimit && resetAt ? <RateLimitCountdown resetAt={resetAt} /> : null}
+      {showRateLimit && resetAt ? <RateLimitCountdown key={resetAt} resetAt={resetAt} /> : null}
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
         <button

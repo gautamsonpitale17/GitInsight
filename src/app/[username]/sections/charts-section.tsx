@@ -1,4 +1,3 @@
-import BarChart3 from "lucide-react/dist/esm/icons/bar-chart-3.mjs";
 import {
   LazyCommitsByHour,
   LazyCommitsByWeekday,
@@ -19,11 +18,10 @@ export async function ChartsSection({ username }: ChartsSectionProps) {
   const hourData = activity?.commitFrequency.byHour ?? [];
 
   return (
-    <GridCell className="min-w-0 overflow-hidden">
+    <GridCell wide className="min-w-0 overflow-hidden">
       <Section
         title="Commit frequency"
         subtitle="When pushes happen by day and hour"
-        icon={BarChart3}
         embedded
       >
         {error ? (

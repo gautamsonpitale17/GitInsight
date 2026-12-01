@@ -1,5 +1,3 @@
-import "server-only";
-
 import type { WeeklyCommit } from "@/types/github";
 
 const CONSISTENCY_WINDOW_WEEKS = 26;

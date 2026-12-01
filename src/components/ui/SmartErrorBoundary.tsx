@@ -108,7 +108,7 @@ export class SmartErrorBoundary extends Component<
         role="alert"
         className="print-section rounded-card border border-gh-gray-2 bg-gh-surface p-4 text-sm text-gh-gray-5"
       >
-        {sectionName} failed to load —{" "}
+        {sectionName} failed to load.{" "}
         <button
           type="button"
           onClick={this.handleManualRetry}

@@ -1,4 +1,3 @@
-import Flame from "lucide-react/dist/esm/icons/flame.mjs";
 import { GridCell } from "@/components/dashboard/skeletons";
 import { StreakStats } from "@/components/dashboard/StreakStats";
 import { Section } from "@/components/ui/Section";
@@ -18,7 +17,6 @@ export async function StreakSection({ username }: StreakSectionProps) {
       <Section
         title="Streak stats"
         subtitle="Consecutive days with push activity"
-        icon={Flame}
         embedded
         headerDivider={false}
       >

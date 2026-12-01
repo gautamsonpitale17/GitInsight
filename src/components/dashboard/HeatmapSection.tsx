@@ -1,4 +1,3 @@
-import CalendarDays from "lucide-react/dist/esm/icons/calendar-days.mjs";
 import { Section } from "@/components/ui/Section";
 import { LazyContributionHeatmap } from "@/components/dashboard/chart-components";
 import type { GitHubEvent, HeatmapCell } from "@/types/github";
@@ -41,7 +40,6 @@ export function HeatmapSection({
           ? "Official GitHub contribution calendar"
           : "Contribution activity"
       }
-      icon={CalendarDays}
       embedded={embedded}
       headerDivider={false}
     >

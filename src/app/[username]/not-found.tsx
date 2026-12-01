@@ -46,13 +46,13 @@ export default function UsernameNotFound() {
           onClick={() => router.push("/")}
           className={ghBtnPrimaryMd}
         >
-          Try another username
+          Search another user
         </button>
         <Link
-          href="/"
+          href="/torvalds"
           className={ghBtnSecondaryMd}
         >
-          Back to Home
+          Explore @torvalds
         </Link>
       </div>
     </div>

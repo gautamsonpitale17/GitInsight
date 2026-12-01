@@ -121,6 +121,8 @@ export interface ContributionHeatmapProps {
   };
   /** When false, the heatmap does not scroll inside its own container (page scroll only). */
   scrollContained?: boolean;
+  /** When false, omits the expandable per-day commit panel on click/Enter. */
+  enableDayDetails?: boolean;
 }
 
 interface TooltipState {
@@ -344,35 +346,31 @@ function PeriodFilterTabs({ years, selectedPeriod, onSelectPeriod }: PeriodFilte
         role="tab"
         aria-selected={selectedPeriod === LAST_YEAR_PERIOD}
         className={cn(
-          "gh-btn gh-btn-subtle tap-target-mobile rounded px-2 py-0.5 text-sm",
+          "gh-btn tap-target-mobile rounded-full px-3.5 py-1 text-xs font-medium",
           selectedPeriod === LAST_YEAR_PERIOD
-            ? "font-semibold text-gh-gray-7"
-            : "text-gh-gray-5 hover:text-gh-gray-7",
+            ? "bg-[#0071e3] font-semibold text-white"
+            : "gh-btn-subtle text-gh-gray-5 hover:text-gh-gray-7",
         )}
         onClick={() => onSelectPeriod(LAST_YEAR_PERIOD)}
       >
         Last year
       </button>
       {years.map((year) => (
-        <span key={year} className="inline-flex items-center gap-1">
-          <span className="select-none text-gh-gray-3" aria-hidden>
-            |
-          </span>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedPeriod === year}
-            className={cn(
-              "gh-btn gh-btn-subtle tap-target-mobile rounded px-2 py-0.5 text-sm",
-              selectedPeriod === year
-                ? "font-semibold text-gh-gray-7"
-                : "text-gh-gray-5 hover:text-gh-gray-7",
-            )}
-            onClick={() => onSelectPeriod(year)}
-          >
-            {year}
-          </button>
-        </span>
+        <button
+          key={year}
+          type="button"
+          role="tab"
+          aria-selected={selectedPeriod === year}
+          className={cn(
+            "gh-btn tap-target-mobile rounded-full px-3.5 py-1 text-xs font-medium",
+            selectedPeriod === year
+              ? "bg-[#0071e3] font-semibold text-white"
+              : "gh-btn-subtle text-gh-gray-5 hover:text-gh-gray-7",
+          )}
+          onClick={() => onSelectPeriod(year)}
+        >
+          {year}
+        </button>
       ))}
     </div>
   );
@@ -389,7 +387,7 @@ function DayActivityPanel({ dateKey, pushes, onClose }: DayActivityPanelProps) {
 
   return (
     <div
-      className="mt-4 rounded-md border border-gh-gray-2 bg-gh-gray-0 p-4"
+      className="mt-4 rounded-xl border border-[var(--color-border-default)] bg-gh-gray-0 p-4 sm:p-5"
       role="region"
       aria-label={`Push activity on ${dateLabel}`}
     >
@@ -450,6 +448,7 @@ function ContributionHeatmapComponent({
   contributionTotalsByYear,
   rollingYearContributions,
   scrollContained = true,
+  enableDayDetails = true,
 }: ContributionHeatmapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const heatmapChartRef = useRef<HTMLDivElement>(null);
@@ -597,10 +596,15 @@ function ContributionHeatmapComponent({
     setTooltip(null);
   }, []);
 
-  const activateCell = useCallback((cell: HeatmapCell, position: CellPosition) => {
-    setFocusedCell(position);
-    setSelectedDateKey(cell.date);
-  }, []);
+  const activateCell = useCallback(
+    (cell: HeatmapCell, position: CellPosition) => {
+      setFocusedCell(position);
+      if (enableDayDetails) {
+        setSelectedDateKey(cell.date);
+      }
+    },
+    [enableDayDetails],
+  );
 
   const handleGridMouseOver = useCallback(
     (event: React.MouseEvent<SVGGElement>) => {
@@ -705,9 +709,11 @@ function ContributionHeatmapComponent({
         nextDay = Math.max(nextDay - 1, 0);
       } else if (event.key === "Enter") {
         event.preventDefault();
-        const cell = lookup.get(`${focusedCell.day}:${focusedCell.week}`);
-        if (cell) {
-          setSelectedDateKey(cell.date);
+        if (enableDayDetails) {
+          const cell = lookup.get(`${focusedCell.day}:${focusedCell.week}`);
+          if (cell) {
+            setSelectedDateKey(cell.date);
+          }
         }
         return;
       } else if (event.key === "Escape") {
@@ -731,15 +737,19 @@ function ContributionHeatmapComponent({
       );
       cellElement?.focus();
     },
-    [focusedCell, weeksToShow],
+    [enableDayDetails, focusedCell, weeksToShow],
   );
 
   useEffect(() => () => clearHideTimeout(), [clearHideTimeout]);
 
   const ariaLabel =
     selectedPeriod === LAST_YEAR_PERIOD
-      ? "Contribution activity for the last year. Use arrow keys to move between days, Enter to view push activity."
-      : `Contribution activity for ${selectedPeriod}. Use arrow keys to move between days, Enter to view push activity.`;
+      ? enableDayDetails
+        ? "Contribution activity for the last year. Use arrow keys to move between days, Enter to view push activity."
+        : "Contribution activity for the last year. Use arrow keys to move between days."
+      : enableDayDetails
+        ? `Contribution activity for ${selectedPeriod}. Use arrow keys to move between days, Enter to view push activity.`
+        : `Contribution activity for ${selectedPeriod}. Use arrow keys to move between days.`;
 
   const summaryId = useId();
 
@@ -792,15 +802,11 @@ function ContributionHeatmapComponent({
         <div
           ref={heatmapChartRef}
           className={cn(
-            "relative w-full min-w-0 rounded",
+            "relative w-full min-w-0 max-w-full rounded",
             useCellAnimation && "chart-fade-enter",
             useCellAnimation && isInView && "is-inview",
           )}
           style={{ aspectRatio: `${viewBoxWidth} / ${svgHeight}` }}
-          tabIndex={0}
-          role="img"
-          aria-label={ariaLabel}
-          aria-describedby={summaryId}
           onKeyDown={handleGridKeyDown}
         >
           <svg
@@ -809,7 +815,9 @@ function ContributionHeatmapComponent({
             width="100%"
             height="100%"
             preserveAspectRatio="xMinYMin meet"
-            aria-hidden
+            role="grid"
+            aria-label={ariaLabel}
+            aria-describedby={summaryId}
             className="block h-full w-full overflow-visible"
           >
             {monthLabels.map(({ week, text }) => (
@@ -818,6 +826,7 @@ function ContributionHeatmapComponent({
                 x={getMonthLabelX(week)}
                 y={10}
                 textAnchor="middle"
+                aria-hidden="true"
                 className="fill-gh-gray-5"
                 fontSize={monthLabelFontSize}
               >
@@ -833,6 +842,7 @@ function ContributionHeatmapComponent({
                   x={0}
                   y={MONTH_LABEL_HEIGHT + row * STEP + CELL_SIZE / 2}
                   dominantBaseline="middle"
+                  aria-hidden="true"
                   className="fill-gh-gray-5"
                   fontSize={dayLabelFontSize}
                 >
@@ -894,7 +904,7 @@ function ContributionHeatmapComponent({
                     />
                   ) : null}
 
-                  <g className="pointer-events-none">
+                  <g className="pointer-events-none" aria-hidden="true">
                     {levelBatches.map((batch) => (
                       <g key={batch.fill} fill={batch.fill}>
                         {batch.rects.map((rect) => (
@@ -922,10 +932,13 @@ function ContributionHeatmapComponent({
                     ))}
                   </g>
 
-                  <g onMouseOver={handleGridMouseOver} onMouseLeave={handleGridMouseLeave}>
+                  <g onMouseOver={handleGridMouseOver} onMouseLeave={handleGridMouseLeave} role="row">
                     {heatmapRects.map((rect) => {
                       const isFocused =
                         focusedCell?.day === rect.day && focusedCell?.week === rect.week;
+                      const isTabTarget = focusedCell
+                        ? isFocused
+                        : rect.day === 0 && rect.week === 0;
                       const isCurrentWeek = rect.week === currentWeekIndex;
                       const fill = isCurrentWeek
                         ? heatmapCurrentWeekVar(rect.cell.level)
@@ -946,10 +959,11 @@ function ContributionHeatmapComponent({
                           strokeWidth={isFocused ? 1.5 : 0}
                           data-day={rect.day}
                           data-week={rect.week}
-                          tabIndex={isFocused ? 0 : -1}
+                          role="gridcell"
+                          tabIndex={isTabTarget ? 0 : -1}
                           aria-label={formatAriaLabel(rect.cell)}
-                          className="cursor-pointer"
-                          onClick={handleCellClick}
+                          className={enableDayDetails ? "cursor-pointer" : "cursor-default"}
+                          onClick={enableDayDetails ? handleCellClick : undefined}
                           onFocus={handleCellFocus}
                         />
                       );
@@ -974,7 +988,7 @@ function ContributionHeatmapComponent({
 
       <HeatmapLevelLegend variant="contributions" />
 
-      {selectedDateKey ? (
+      {enableDayDetails && selectedDateKey ? (
         <DayActivityPanel
           dateKey={selectedDateKey}
           pushes={dayPanelPushes}

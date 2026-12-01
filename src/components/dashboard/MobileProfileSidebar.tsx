@@ -29,7 +29,7 @@ export function MobileProfileSidebar({
 
   return (
     <div className="profile-sidebar-mobile no-print mb-4 md:hidden">
-      <Card className="profile-sidebar-mobile-strip" padding="sm">
+      <Card className="profile-sidebar-mobile-strip rounded-xl" padding="sm">
         <GitHubAvatar
           login={login}
           src={resolvedAvatarUrl}

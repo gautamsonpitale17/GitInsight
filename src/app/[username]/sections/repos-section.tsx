@@ -1,5 +1,4 @@
 import Link from "next/link";
-import FolderGit2 from "lucide-react/dist/esm/icons/folder-git-2.mjs";
 import { TopRepos } from "@/components/dashboard/TopRepos";
 import { GridCell } from "@/components/dashboard/skeletons";
 import { Section } from "@/components/ui/Section";
@@ -11,14 +10,13 @@ type ReposSectionProps = {
 };
 
 export async function ReposSection({ username }: ReposSectionProps) {
-  const { repos, error } = await getDashboardRepos(username);
+  const { repos, error, fetchedAt } = await getDashboardRepos(username);
 
   return (
     <GridCell className="min-w-0 overflow-hidden">
       <Section
         title="Top repositories"
         subtitle="Ranked by stars, forks, and recency"
-        icon={FolderGit2}
         embedded
         headerDivider={false}
         action={
@@ -35,7 +33,10 @@ export async function ReposSection({ username }: ReposSectionProps) {
         {error ? (
           <SectionMessage message={error} variant="error" />
         ) : (
-          <TopRepos repos={repos?.repos ?? []} />
+          <TopRepos
+            repos={repos?.repos ?? []}
+            referenceTimestamp={fetchedAt}
+          />
         )}
       </Section>
     </GridCell>

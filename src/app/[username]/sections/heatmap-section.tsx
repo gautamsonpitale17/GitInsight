@@ -1,4 +1,5 @@
 import { HeatmapSection as HeatmapSectionUI } from "@/components/dashboard/HeatmapSection";
+import { GridCell } from "@/components/dashboard/skeletons";
 import { getDashboardActivity } from "@/lib/dashboard-fetch";
 
 type HeatmapSectionProps = {
@@ -9,7 +10,7 @@ export async function HeatmapSection({ username }: HeatmapSectionProps) {
   const { activity, error } = await getDashboardActivity(username);
 
   return (
-    <div className="print-section w-full min-w-0">
+    <GridCell className="min-w-0 overflow-hidden">
       <HeatmapSectionUI
         heatmap={activity?.heatmap}
         events={activity?.events}
@@ -20,6 +21,6 @@ export async function HeatmapSection({ username }: HeatmapSectionProps) {
         error={error ?? undefined}
         embedded
       />
-    </div>
+    </GridCell>
   );
 }

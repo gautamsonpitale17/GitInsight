@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 @source "../**/*.{js,ts,jsx,tsx,mdx}";
-@source "../../lib/**/*.{js,ts,jsx,tsx,mdx}";
 
 @theme {
   --breakpoint-sm: 34rem; /* 544px — GitHub small breakpoint */
@@ -60,163 +59,174 @@
 }
 
 :root {
-  --color-canvas-default: #ffffff;
-  --color-canvas-subtle: #f6f8fa;
-  /* github.com .Box border — rgb(209, 217, 224) */
-  --color-border-default: #d1d9e0;
-  --color-border-muted: #afb8c1;
-  --color-fg-default: #24292f;
-  --color-fg-muted: #57606a;
-  /* github.com profile vcard muted text — rgb(89, 99, 110) */
-  --color-fg-profile-muted: #59636e;
+  --color-canvas-default: #f5f5f7;
+  --color-canvas-subtle: #ffffff;
+  --color-border-default: rgb(0 0 0 / 0.07);
+  --color-border-muted: rgb(0 0 0 / 0.14);
+  --color-fg-default: #1d1d1f;
+  --color-fg-muted: #6e6e73;
+  --color-fg-profile-muted: #6e6e73;
 
-  --gh-green: #2da44e;
-  --gh-green-hover: #2c974b;
-  --gh-green-active: #298e46;
-  --gh-btn-primary-border: rgb(31 35 40 / 0.15);
-  --gh-danger: #da3633;
-  --gh-danger-hover: #b91c1c;
-  --gh-danger-active: #a40e26;
-  --color-canvas-subtle-active: #eaeef2;
-  --gh-green-light: #dcffe4;
-  --gh-green-text: #1a7f37;
+  --gh-green: #28cd41;
+  --gh-green-hover: #24b83a;
+  --gh-green-active: #1fa332;
+  --gh-btn-primary-border: rgb(0 113 227 / 0.2);
+  --gh-danger: #ff3b30;
+  --gh-danger-hover: #e0352b;
+  --gh-danger-active: #c82c23;
+  --color-canvas-subtle-active: #ececef;
+  --gh-green-light: rgb(40 205 65 / 0.14);
+  --gh-green-text: #1c7c2c;
 
-  --gh-gray-0: var(--color-canvas-subtle);
-  --gh-gray-1: #eaeef2;
+  --gh-gray-0: #ffffff;
+  --gh-gray-1: #e8e8ed;
   --gh-gray-2: var(--color-border-default);
-  --gh-gray-3: #8c959f;
-  --gh-gray-4: #57606a;
-  --gh-gray-5: #4b535c;
-  --gh-gray-6: #32383f;
+  --gh-gray-3: #aeaeb2;
+  --gh-gray-4: #6e6e73;
+  --gh-gray-5: #6e6e73;
+  --gh-gray-6: #3a3a3c;
   --gh-gray-7: var(--color-fg-default);
 
-  --gh-blue: #0969da;
-  --gh-blue-light: #ddf4ff;
+  --gh-blue: #0071e3;
+  --gh-blue-hover: #0077ed;
+  --gh-blue-active: #0066cc;
+  --gh-blue-light: rgb(0 113 227 / 0.1);
 
-  --gh-surface: var(--color-canvas-default);
-  --gh-surface-hover: var(--color-canvas-default);
+  --apple-orange: #ff9f0a;
+  --apple-purple: #bf5af2;
+  --apple-glass-bg: rgb(255 255 255 / 0.75);
+  --apple-ease: cubic-bezier(0.25, 1, 0.5, 1);
 
-  --color-heatmap-0: #ebedf0;
-  --color-heatmap-1: #9be9a8;
-  --color-heatmap-2: #40c463;
-  --color-heatmap-3: #30a14e;
-  --color-heatmap-4: #216e39;
+  --gh-surface: #ffffff;
+  --gh-surface-hover: #f5f5f7;
 
-  --color-heatmap-current-0: #d8dee4;
-  --color-heatmap-current-1: #7fd68a;
-  --color-heatmap-current-2: #2ea043;
-  --color-heatmap-current-3: #22863a;
-  --color-heatmap-current-4: #196127;
+  --color-heatmap-0: #e8e8ed;
+  --color-heatmap-1: #a7f3ba;
+  --color-heatmap-2: #60df7f;
+  --color-heatmap-3: #34c759;
+  --color-heatmap-4: #1e8e3e;
 
-  --color-chart-grid: #eaeef2;
+  --color-heatmap-current-0: #dcdce2;
+  --color-heatmap-current-1: #8ceba4;
+  --color-heatmap-current-2: #4ad66d;
+  --color-heatmap-current-3: #28b44c;
+  --color-heatmap-current-4: #177832;
+
+  --color-chart-grid: rgb(0 0 0 / 0.06);
   --color-chart-axis: var(--color-border-default);
-  --color-chart-tooltip-bg: var(--color-fg-default);
-  --color-chart-tooltip-fg: #ffffff;
-  --color-chart-cursor: rgba(234, 238, 242, 0.5);
-  --color-chart-cursor-green: rgba(45, 164, 78, 0.08);
-  --color-chart-cursor-blue: rgba(9, 105, 218, 0.06);
-  --color-chart-slice-stroke: var(--color-canvas-default);
-  --color-sparkline-dot-stroke: var(--color-canvas-default);
+  --color-chart-tooltip-bg: rgb(29 29 31 / 0.85);
+  --color-chart-tooltip-fg: #f5f5f7;
+  --color-chart-cursor: rgb(0 0 0 / 0.04);
+  --color-chart-cursor-green: rgb(40 205 65 / 0.12);
+  --color-chart-cursor-blue: rgb(0 113 227 / 0.08);
+  --color-chart-slice-stroke: var(--color-canvas-subtle);
+  --color-sparkline-dot-stroke: var(--color-canvas-subtle);
 
   --color-accent-green: var(--gh-green);
   --color-accent-green-emphasis: var(--gh-green-text);
   --color-accent-green-subtle: var(--gh-green-light);
+  --color-accent-fg: var(--gh-blue);
 
-  --color-heatmap-separator: var(--color-border-default);
-  --color-heatmap-current-week-ring: #8c959f;
+  --color-heatmap-separator: var(--color-border-muted);
+  --color-heatmap-current-week-ring: #86868b;
 
-  --color-insight-positive-border: #9be9a8;
-  --color-insight-positive-bg: #f0fff4;
+  --color-insight-positive-border: rgb(40 205 65 / 0.35);
+  --color-insight-positive-bg: rgb(40 205 65 / 0.08);
   --color-insight-tip-bg: var(--gh-blue-light);
 
-  --color-language-fallback: #8b949e;
+  --color-language-fallback: #86868b;
 
-  --color-alert-border: #fcd34d;
-  --color-alert-bg: #fffbeb;
-  --color-alert-fg: #78350f;
+  --color-alert-border: rgb(255 159 10 / 0.4);
+  --color-alert-bg: rgb(255 159 10 / 0.1);
+  --color-alert-fg: #7a4600;
 
-  --color-badge-legend-border: rgb(252 211 77 / 0.8);
-  --color-badge-legend-bg: #fffbeb;
-  --color-badge-legend-fg: #92400e;
+  --color-badge-legend-border: rgb(255 159 10 / 0.45);
+  --color-badge-legend-bg: rgb(255 159 10 / 0.12);
+  --color-badge-legend-fg: #8c5200;
 
-  --gh-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
-    sans-serif;
-  --gh-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+  --gh-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", system-ui, sans-serif;
+  --gh-font-mono: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas,
     monospace;
   --font-mono: var(--gh-font-mono);
-  --gh-radius-card: 6px;
-  --gh-radius-pill: 2em;
+  --gh-radius-card: 12px;
+  --gh-radius-pill: 9999px;
 
-  --gh-sidebar-width-md: 256px;
-  --gh-sidebar-width-lg: 296px;
+  --gh-sidebar-width-md: 272px;
+  --gh-sidebar-width-lg: 320px;
 }
 
 .dark {
-  --color-fg-profile-muted: #8b949e;
-  --color-canvas-default: #0d1117;
-  --color-canvas-subtle: #161b22;
-  --color-border-default: #30363d;
-  --color-border-muted: #484f58;
-  --color-fg-default: #e6edf3;
-  --color-fg-muted: #8b949e;
+  --color-fg-profile-muted: #86868b;
+  --color-canvas-default: #000000;
+  --color-canvas-subtle: #09090b;
+  --color-border-default: rgb(255 255 255 / 0.08);
+  --color-border-muted: rgb(255 255 255 / 0.15);
+  --color-fg-default: #f5f5f7;
+  --color-fg-muted: #86868b;
 
-  --gh-green: #3fb950;
-  --gh-green-hover: #46c35a;
-  --gh-green-active: #3aa141;
-  --gh-btn-primary-border: rgb(240 246 252 / 0.1);
-  --gh-danger: #f85149;
-  --gh-danger-hover: #da3633;
-  --gh-danger-active: #b62324;
-  --color-canvas-subtle-active: #21262d;
-  --gh-green-light: #033a16;
-  --gh-green-text: #7ee787;
+  --gh-green: #30d158;
+  --gh-green-hover: #3ae063;
+  --gh-green-active: #28bd4d;
+  --gh-btn-primary-border: rgb(255 255 255 / 0.12);
+  --gh-danger: #ff453a;
+  --gh-danger-hover: #ff594f;
+  --gh-danger-active: #d9362c;
+  --color-canvas-subtle-active: #121215;
+  --gh-green-light: rgb(48 209 88 / 0.14);
+  --gh-green-text: #30d158;
 
-  --gh-gray-1: #21262d;
-  --gh-gray-3: #484f58;
-  --gh-gray-4: #8b949e;
-  --gh-gray-5: #b1bac4;
-  --gh-gray-6: #c9d1d9;
+  --gh-gray-0: #111114;
+  --gh-gray-1: #18181c;
+  --gh-gray-3: #48484a;
+  --gh-gray-4: #86868b;
+  --gh-gray-5: #86868b;
+  --gh-gray-6: #d2d2d7;
 
-  --gh-blue: #58a6ff;
-  --gh-blue-light: #0c2d6b;
+  --gh-blue: #2997ff;
+  --gh-blue-hover: #40a3ff;
+  --gh-blue-active: #0071e3;
+  --gh-blue-light: rgb(41 151 255 / 0.16);
 
-  --gh-surface-hover: #21262d;
+  --apple-glass-bg: rgb(5 5 7 / 0.78);
 
-  --color-heatmap-0: #161b22;
-  --color-heatmap-1: #0e4429;
-  --color-heatmap-2: #006d32;
-  --color-heatmap-3: #26a641;
-  --color-heatmap-4: #39d353;
+  --gh-surface: #09090b;
+  --gh-surface-hover: #121215;
 
-  --color-heatmap-current-0: #1c2128;
-  --color-heatmap-current-1: #144620;
-  --color-heatmap-current-2: #007728;
-  --color-heatmap-current-3: #2ea043;
-  --color-heatmap-current-4: #56d364;
+  --color-heatmap-0: #141417;
+  --color-heatmap-1: #0d3b1e;
+  --color-heatmap-2: #176935;
+  --color-heatmap-3: #249b4b;
+  --color-heatmap-4: #30d158;
 
-  --color-chart-grid: #21262d;
-  --color-chart-tooltip-bg: #6e7681;
-  --color-chart-tooltip-fg: #f0f6fc;
-  --color-chart-cursor: rgba(48, 54, 61, 0.6);
-  --color-chart-cursor-green: rgba(63, 185, 80, 0.12);
-  --color-chart-cursor-blue: rgba(88, 166, 255, 0.1);
+  --color-heatmap-current-0: #1b1b20;
+  --color-heatmap-current-1: #124d27;
+  --color-heatmap-current-2: #1f8042;
+  --color-heatmap-current-3: #29b357;
+  --color-heatmap-current-4: #4cd964;
 
-  --color-heatmap-current-week-ring: #6e7681;
+  --color-chart-grid: rgb(255 255 255 / 0.06);
+  --color-chart-tooltip-bg: rgb(14 14 17 / 0.9);
+  --color-chart-tooltip-fg: #f5f5f7;
+  --color-chart-cursor: rgb(255 255 255 / 0.06);
+  --color-chart-cursor-green: rgb(48 209 88 / 0.14);
+  --color-chart-cursor-blue: rgb(41 151 255 / 0.12);
 
-  --color-insight-positive-border: #238636;
-  --color-insight-positive-bg: #0f2419;
+  --color-heatmap-current-week-ring: #6e6e73;
+
+  --color-insight-positive-border: rgb(48 209 88 / 0.3);
+  --color-insight-positive-bg: rgb(48 209 88 / 0.08);
   --color-insight-tip-bg: var(--gh-blue-light);
 
-  --color-language-fallback: #8b949e;
+  --color-language-fallback: #86868b;
 
-  --color-alert-border: #9e6a03;
-  --color-alert-bg: #271700;
-  --color-alert-fg: #f0c14a;
+  --color-alert-border: rgb(255 159 10 / 0.35);
+  --color-alert-bg: rgb(255 159 10 / 0.1);
+  --color-alert-fg: #ffd60a;
 
-  --color-badge-legend-border: rgb(210 153 34 / 0.5);
-  --color-badge-legend-bg: #271700;
-  --color-badge-legend-fg: #f0c14a;
-
+  --color-badge-legend-border: rgb(255 159 10 / 0.4);
+  --color-badge-legend-bg: rgb(255 159 10 / 0.12);
+  --color-badge-legend-fg: #ff9f0a;
 }
 
 html {
@@ -271,13 +281,13 @@ html.app-shell .page-transition {
 }
 
 /*
- * Hide scrollbars while keeping scroll (mouse, trackpad, touch, keyboard).
- * Cross-browser: Firefox, Chrome, Safari, Edge (Chromium + legacy -ms).
+ * Hide all scrollbars completely while preserving smooth mouse/trackpad/touch/keyboard scrolling.
  */
 .scrollbar-hidden,
 .app-page-scroll,
 .scroll-contained,
 .heatmap-scroll-container {
+  scroll-behavior: smooth;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -323,26 +333,29 @@ html.app-shell .page-transition {
 .home-page {
   width: 100%;
   max-width: none;
+  flex-shrink: 0;
   display: flex;
-  flex: 1 1 0%;
-  min-height: 0;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
-  gap: 1.25rem;
-  overflow: hidden;
-  overscroll-behavior: none;
-  padding-top: calc(
-    var(--site-header-top) + var(--site-header-block-size) + var(--site-header-gap-below)
-  );
-  padding-inline-start: calc(var(--app-gutter) + var(--site-header-reserve-x));
-  padding-inline-end: var(--app-gutter);
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  gap: 2rem;
+  padding-top: 1.5rem;
+  padding-inline: 1rem;
+  padding-bottom: max(1.75rem, env(safe-area-inset-bottom));
 }
 
 @media (min-width: 640px) {
   .home-page {
-    gap: 2rem;
+    gap: clamp(2.25rem, 5vh, 3.5rem);
+    padding-top: clamp(1.25rem, 4vh, 3rem);
+    padding-inline: 1.5rem;
+    padding-bottom: max(clamp(1.5rem, 4.5vh, 3.25rem), env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1012px) {
+  .home-page {
+    padding-inline: 2rem;
   }
 }
 
@@ -360,57 +373,62 @@ html.app-shell .page-transition {
   width: 100%;
 }
 
-/* Pages with fixed site header (about, etc.) */
+/* Pages with top site header */
 .gh-page-with-header {
-  padding-top: calc(
-    var(--site-header-top) + var(--site-header-block-size) + var(--site-header-gap-below)
-  );
-  padding-inline-start: calc(var(--app-gutter) + var(--site-header-reserve-x));
-  padding-inline-end: var(--app-gutter);
+  padding-top: 1rem;
+  padding-inline: 1rem;
 }
 
-/* Shared horizontal gutter (header + profile dashboard) — github.com uses 16px mobile */
+@media (min-width: 768px) {
+  .gh-page-with-header {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Shared horizontal gutter */
 html.app-shell {
   --app-gutter: max(1rem, env(safe-area-inset-left, 0px));
-  --site-header-top: max(0.75rem, env(safe-area-inset-top));
+  --site-header-top: max(0.5rem, env(safe-area-inset-top));
   --site-header-inset-left: max(0.75rem, env(safe-area-inset-left));
-  --site-header-block-size: 2.75rem;
-  --site-header-gap-below: 0.5rem;
-  /* Horizontal space for back + logo beside page content */
-  --site-header-reserve-x: 3rem;
+  --site-header-block-size: 2.375rem;
+  --site-header-gap-below: 0.375rem;
+  --site-header-reserve-x: 0rem;
 }
 
 @media (min-width: 640px) {
   html.app-shell {
-    --app-gutter: 1rem;
-    --site-header-top: max(1.25rem, env(safe-area-inset-top));
-    --site-header-inset-left: max(1rem, env(safe-area-inset-left));
-    --site-header-block-size: 3rem;
-    --site-header-gap-below: 0.75rem;
-    --site-header-reserve-x: 3.25rem;
+    --app-gutter: 1.25rem;
   }
 }
 
 @media (min-width: 768px) {
   html.app-shell {
     --app-gutter: 1.5rem;
-    --site-header-top: max(1.5rem, env(safe-area-inset-top));
-    --site-header-reserve-x: 3.5rem;
   }
 }
 
-/* Profile dashboard — full viewport width; inset for fixed site header */
+/* Profile dashboard — full width right below top header with zero wasted space */
 html.app-shell .gh-dashboard-container {
   box-sizing: border-box;
   width: 100%;
   max-width: none;
-  margin: 0;
-  padding-top: calc(
-    var(--site-header-top) + var(--site-header-block-size) + var(--site-header-gap-below)
-  );
-  padding-inline-start: calc(var(--app-gutter) + var(--site-header-reserve-x));
-  padding-inline-end: var(--app-gutter);
-  padding-bottom: 0;
+  margin-inline: 0;
+  padding-top: 1rem;
+  padding-inline: 1rem;
+  padding-bottom: 2rem;
+}
+
+@media (min-width: 640px) {
+  html.app-shell .gh-dashboard-container {
+    padding-top: 1.25rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1012px) {
+  html.app-shell .gh-dashboard-container {
+    padding-inline: 2rem;
+  }
 }
 
 html.app-shell .app-header-inner {
@@ -510,27 +528,25 @@ html.app-shell .app-header-inner {
 
 .dashboard-metric-card {
   min-width: 0;
-  border: 0 !important;
-  background-color: var(--color-canvas-subtle) !important;
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: 10px;
+  background-color: var(--gh-gray-0) !important;
   box-shadow: none !important;
-  padding: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
   transition:
-    box-shadow 80ms ease,
-    background-color 80ms ease;
+    background-color 250ms var(--apple-ease),
+    border-color 250ms var(--apple-ease);
 }
 
 @media (min-width: 1012px) {
   .dashboard-metric-card {
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding: 1.25rem 1.375rem;
   }
 }
 
 .dashboard-metric-card:hover {
   background-color: var(--color-canvas-subtle-active) !important;
-  box-shadow:
-    0 4px 6px -1px rgb(27 31 36 / 0.1),
-    0 2px 4px -2px rgb(27 31 36 / 0.06);
+  border-color: var(--color-border-muted) !important;
 }
 
 .top-repos-metrics {
@@ -555,31 +571,34 @@ html.app-shell .app-header-inner {
 }
 
 @layer base {
-  /* github.com body — 14px / 21px (line-height 1.5) */
   body {
     font-size: 14px;
     line-height: 21px;
+    background-color: var(--color-canvas-default);
     color: var(--color-fg-default);
   }
 
   h1 {
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--color-fg-default);
   }
 
   h2 {
     font-size: 20px;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     color: var(--color-fg-default);
   }
 
   h3 {
     font-size: 16px;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
     color: var(--color-fg-default);
   }
 
@@ -617,27 +636,33 @@ html.app-shell .app-header-inner {
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--gh-blue);
-    outline-offset: 0;
-    box-shadow: inset 0 0 0 1px var(--gh-blue);
+    outline: none;
+  }
+
+  input:not(.bg-transparent):focus-visible,
+  textarea:not(.bg-transparent):focus-visible,
+  select:not(.bg-transparent):focus-visible {
+    border-color: var(--gh-blue);
+    box-shadow: 0 0 0 2px rgb(41 151 255 / 0.25);
   }
 }
 
 @layer components {
-  /* GitHub-style buttons and links (80ms transitions) */
+  /* Apple-weighted 500ms interactive buttons and links */
   .gh-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    border-radius: 6px;
+    border-radius: 9999px;
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.4;
     cursor: pointer;
     transition:
-      background-color 80ms ease,
-      color 80ms ease,
-      border-color 80ms ease;
+      background-color 500ms var(--apple-ease),
+      color 500ms var(--apple-ease),
+      border-color 500ms var(--apple-ease),
+      transform 500ms var(--apple-ease);
   }
 
   .gh-btn:disabled {
@@ -647,33 +672,35 @@ html.app-shell .app-header-inner {
 
   .gh-btn-primary {
     border: 1px solid var(--gh-btn-primary-border);
-    background-color: var(--gh-green);
+    background-color: #0071e3;
     color: #ffffff;
     font-weight: 600;
   }
 
   .gh-btn-primary:hover:not(:disabled) {
-    background-color: var(--gh-green-hover);
+    background-color: #0077ed;
+    transform: scale(1.015);
   }
 
   .gh-btn-primary:active:not(:disabled) {
-    background-color: var(--gh-green-active);
+    background-color: #0066cc;
+    transform: scale(0.99);
   }
 
   .gh-btn-secondary {
     border: 1px solid var(--color-border-default);
-    background-color: var(--color-canvas-default);
+    background-color: var(--gh-surface);
     color: var(--color-fg-default);
     font-weight: 500;
-    box-shadow: 0 1px 0 rgb(27 31 36 / 0.04);
   }
 
   .gh-btn-secondary:hover:not(:disabled) {
-    background-color: var(--color-canvas-subtle);
+    background-color: var(--color-canvas-subtle-active);
+    border-color: var(--color-border-muted);
   }
 
   .gh-btn-secondary:active:not(:disabled) {
-    background-color: var(--color-canvas-subtle-active);
+    background-color: var(--gh-gray-1);
   }
 
   .gh-btn-danger {
@@ -747,21 +774,20 @@ html.app-shell .app-header-inner {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    align-items: stretch;
+    align-items: start;
     width: 100%;
   }
 
   @media (min-width: 768px) {
     .dashboard-layout {
-      grid-template-columns: 256px 1fr;
+      grid-template-columns: 272px 1fr;
       gap: 1.5rem;
     }
   }
 
   @media (min-width: 1012px) {
-    /* github.com Layout — 296px sidebar, 24px column gap at 1280px */
     .dashboard-layout {
-      grid-template-columns: 296px 1fr;
+      grid-template-columns: 320px 1fr;
       gap: 1.5rem;
     }
   }
@@ -780,7 +806,7 @@ html.app-shell .app-header-inner {
   .dashboard-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    gap: 1.5rem;
     width: 100%;
     min-width: 0;
   }
@@ -852,17 +878,21 @@ html.app-shell .app-header-inner {
     }
   }
 
-  /* Profile tab navigation — github.com UnderlineNav (horizontal scroll on mobile) */
+  /* Apple-style Bento segmented pill navigation */
   .profile-tab-nav {
-    border-bottom: 1px solid var(--color-border-default);
+    border-bottom: 0;
     margin-inline: 0;
   }
 
   .profile-tab-nav-inner {
-    display: flex;
+    display: inline-flex;
     flex-wrap: nowrap;
-    gap: 0 1rem;
-    margin-bottom: -1px;
+    max-width: 100%;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-default);
+    background-color: var(--gh-surface);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
@@ -876,7 +906,7 @@ html.app-shell .app-header-inner {
   @media (min-width: 768px) {
     .profile-tab-nav-inner {
       flex-wrap: wrap;
-      gap: 0.5rem 1.5rem;
+      gap: 0.25rem;
       overflow-x: visible;
     }
   }
@@ -886,33 +916,46 @@ html.app-shell .app-header-inner {
     flex-shrink: 0;
     align-items: center;
     white-space: nowrap;
-    padding: 0.625rem 0.25rem;
+    border-radius: 9999px;
+    padding: 0.4375rem 0.9375rem;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--color-fg-muted);
     text-decoration: none;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    border-bottom: 0;
+    transition:
+      background-color 500ms var(--apple-ease),
+      color 500ms var(--apple-ease),
+      transform 500ms var(--apple-ease);
   }
 
   .profile-tab-nav-item:hover {
     color: var(--color-fg-default);
+    background-color: var(--color-canvas-subtle-active);
     text-decoration: none;
   }
 
   .profile-tab-nav-item-active {
-    color: var(--color-fg-default);
+    background-color: #0071e3;
+    color: #ffffff;
     font-weight: 600;
-    border-bottom-color: var(--color-accent-fg);
   }
 
-  /* Profile sidebar — github.com/torvalds Layout-sidebar at 1280px (DevTools May 2026) */
+  .profile-tab-nav-item-active:hover {
+    background-color: #0077ed;
+    color: #ffffff;
+  }
+
+  /* Profile Hero Bento Tile */
   .profile-sidebar-panel {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
     min-width: 0;
-    padding: 0;
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-default);
+    background-color: var(--gh-surface);
   }
 
   .profile-sidebar-details {
@@ -922,31 +965,30 @@ html.app-shell .app-header-inner {
     min-width: 0;
   }
 
-  /* github.com — avatar fills Layout-sidebar width (296px at lg); rounded-full, no border on live site */
   .profile-sidebar-avatar {
     display: block;
     box-sizing: border-box;
-    width: min(100%, 220px);
+    width: min(100%, 200px);
     height: auto;
     aspect-ratio: 1;
     max-width: 100%;
-    margin-inline: 0;
+    margin-inline: auto;
     margin-block: 0;
     border-radius: 50%;
-    border: 0;
+    border: 1px solid var(--color-border-default);
     object-fit: cover;
   }
 
   @media (min-width: 768px) {
     .profile-sidebar-avatar {
-      width: min(100%, 256px);
+      width: min(100%, 224px);
     }
   }
 
   @media (min-width: 1012px) {
     .profile-sidebar-avatar {
-      width: 100%;
-      max-width: 296px;
+      width: min(100%, 248px);
+      max-width: 248px;
     }
   }
 
@@ -954,11 +996,11 @@ html.app-shell .app-header-inner {
     margin: 0;
   }
 
-  /* github.com .vcard-fullname — 24px / 600 / 30px */
   .profile-sidebar-name {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 600;
-    line-height: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--color-fg-default);
   }
 
@@ -1142,14 +1184,16 @@ html.app-shell .app-header-inner {
     flex-shrink: 0;
   }
 
-  /* Dashboard toolbar — search row on profile pages */
+  /* Dashboard toolbar — frosted glass bar */
   .dashboard-toolbar {
     display: flex;
     min-width: 0;
     flex-direction: column;
     gap: 0.75rem;
-    border-bottom: 1px solid var(--color-border-default);
-    padding-bottom: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-default);
+    background-color: var(--gh-surface);
+    padding: 0.875rem 1.25rem;
   }
 
   @media (min-width: 768px) {
@@ -1458,6 +1502,44 @@ html.app-shell .app-header-inner {
 .chart-tooltip {
   background-color: var(--color-chart-tooltip-bg);
   color: var(--color-chart-tooltip-fg);
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.apple-glass {
+  background-color: var(--apple-glass-bg);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+}
+
+.apple-bento-card {
+  transition:
+    background-color 250ms var(--apple-ease),
+    border-color 250ms var(--apple-ease);
+}
+
+/* Imperceptible Claude-style scroll settle (no noticeable pop-in) */
+.apple-bento-reveal {
+  opacity: 0.96;
+  transform: translateY(3px);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-bento-reveal.is-inview {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-bento-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 @keyframes shimmer {
@@ -1639,21 +1721,24 @@ html.app-shell .app-header-inner {
 
   .activity-date-header {
     position: sticky;
-    top: 62px;
+    top: 0;
     z-index: 10;
     margin: 0;
-    padding: 8px 0;
+    padding: 8px 12px;
+    border-radius: 9999px;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.5;
     color: var(--color-fg-muted);
     text-transform: uppercase;
-    letter-spacing: 0.025em;
-    background-color: var(--color-canvas-default);
+    letter-spacing: 0.04em;
+    background-color: var(--apple-glass-bg);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
   }
 
   .activity-date-header.is-stuck {
-    box-shadow: 0 1px 0 var(--color-border-default);
+    border: 1px solid var(--color-border-default);
   }
 
   .chart-fade-enter {

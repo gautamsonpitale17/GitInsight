@@ -29,7 +29,11 @@ export function ProfileCompletenessSection({ result }: ProfileCompletenessSectio
     missingCount === 1 ? "1 field missing" : `${missingCount} fields missing`;
 
   return (
-    <Card interactive className="no-print overflow-hidden p-0">
+    <Card
+      interactive
+      padding="none"
+      className="no-print overflow-hidden rounded-xl bg-gh-gray-0"
+    >
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -38,7 +42,7 @@ export function ProfileCompletenessSection({ result }: ProfileCompletenessSectio
         className="gh-btn gh-btn-subtle tap-target-mobile flex w-full justify-between gap-2 rounded-none px-4 py-3 text-left text-sm text-gh-gray-7 max-sm:min-h-11"
       >
         <span className="font-medium">
-          Profile Score: {result.score}/100 — {missingLabel}
+          Profile Score: {result.score}/100 ({missingLabel})
         </span>
         <ChevronDown
           className={cn(

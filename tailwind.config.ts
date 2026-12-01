@@ -51,11 +51,14 @@ const config: Config = {
         mono: ["var(--gh-font-mono)"],
       },
       borderRadius: {
-        card: "6px",
-        pill: "2em",
+        card: "12px",
+        pill: "9999px",
       },
       transitionDuration: {
-        gh: "80ms",
+        gh: "500ms",
+      },
+      transitionTimingFunction: {
+        apple: "cubic-bezier(0.25, 1, 0.5, 1)",
       },
     },
   },

@@ -9,7 +9,6 @@ import { EMPTY_COPY } from "@/lib/format";
 import { useCommitsByWeekdayChartHeight } from "@/hooks/useChartHeight";
 import { SM_BREAKPOINT, useWindowWidth } from "@/hooks/useWindowWidth";
 import { Bar } from "recharts/es6/cartesian/Bar";
-import { CartesianGrid } from "recharts/es6/cartesian/CartesianGrid";
 import { XAxis } from "recharts/es6/cartesian/XAxis";
 import { YAxis } from "recharts/es6/cartesian/YAxis";
 import { BarChart } from "recharts/es6/chart/BarChart";
@@ -17,7 +16,7 @@ import { Cell } from "recharts/es6/component/Cell";
 import { ResponsiveContainer } from "recharts/es6/component/ResponsiveContainer";
 import { Tooltip } from "recharts/es6/component/Tooltip";
 import { colorVar } from "@/lib/theme-colors";
-const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
+const BAR_RADIUS: [number, number, number, number] = [6, 6, 4, 4];
 const BAR_SIZE_DESKTOP = 40;
 const BAR_SIZE_COMPACT = 16;
 const BAR_SIZE_MOBILE = 24;
@@ -151,10 +150,6 @@ export function CommitsByWeekday({ data }: CommitsByWeekdayProps) {
   const peakDay = WEEKDAY_NAMES[mostActiveIndex];
   const chartLabel = `Bar chart of commits by weekday. Most active on ${peakDay}.`;
 
-  if (totalCount === 0) {
-    return <ChartEmptyState message={EMPTY_COPY.commitsWeekday} />;
-  }
-
   const maxBarSize = isMobile
     ? BAR_SIZE_MOBILE
     : isCompact
@@ -182,6 +177,10 @@ export function CommitsByWeekday({ data }: CommitsByWeekdayProps) {
     [handleTooltipCoordinate],
   );
 
+  if (totalCount === 0) {
+    return <ChartEmptyState message={EMPTY_COPY.commitsWeekday} />;
+  }
+
   return (
     <div ref={containerRef} className="commits-weekday-chart w-full min-w-0">
       <p className="mb-2 text-xs text-gh-gray-5">
@@ -206,7 +205,16 @@ export function CommitsByWeekday({ data }: CommitsByWeekdayProps) {
               bottom: 0,
             }}
           >
-            <CartesianGrid stroke={colorVar.chartGrid} vertical={false} />
+            <defs>
+              <linearGradient id="weekdayBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={colorVar.accentGreen} stopOpacity={0.95} />
+                <stop offset="100%" stopColor={colorVar.accentGreen} stopOpacity={0.4} />
+              </linearGradient>
+              <linearGradient id="weekdayPeakBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#30d158" stopOpacity={1} />
+                <stop offset="100%" stopColor={colorVar.accentGreenEmphasis} stopOpacity={0.55} />
+              </linearGradient>
+            </defs>
             <XAxis
               dataKey="day"
               axisLine={false}
@@ -239,6 +247,7 @@ export function CommitsByWeekday({ data }: CommitsByWeekdayProps) {
               dataKey="count"
               radius={BAR_RADIUS}
               maxBarSize={maxBarSize}
+              background={{ fill: "var(--color-heatmap-0)", radius: 6 }}
               isAnimationActive={false}
             >
               {chartData.map((entry) => (
@@ -246,8 +255,8 @@ export function CommitsByWeekday({ data }: CommitsByWeekdayProps) {
                   key={entry.day}
                   fill={
                     entry.count === maxCount && maxCount > 0
-                      ? colorVar.accentGreenEmphasis
-                      : colorVar.accentGreen
+                      ? "url(#weekdayPeakBarGrad)"
+                      : "url(#weekdayBarGrad)"
                   }
                 />
               ))}

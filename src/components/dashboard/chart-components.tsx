@@ -34,3 +34,11 @@ export const LazyCommitsByHour = dynamic(
   () => import("@/components/charts/CommitsByHour").then((mod) => mod.CommitsByHour),
   { ssr: false, loading: () => <SkeletonBox h={commitsByHourSkeletonHeightPx()} /> },
 );
+
+export const LazyRepoComparisonChart = dynamic(
+  () =>
+    import("@/components/charts/RepoComparisonChart").then(
+      (mod) => mod.RepoComparisonChart,
+    ),
+  { ssr: false, loading: () => <SkeletonBox h={232} /> },
+);

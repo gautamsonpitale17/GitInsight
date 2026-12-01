@@ -1,9 +1,4 @@
 import Image from "next/image";
-import BarChart3 from "lucide-react/dist/esm/icons/bar-chart-3.mjs";
-import CalendarDays from "lucide-react/dist/esm/icons/calendar-days.mjs";
-import Flame from "lucide-react/dist/esm/icons/flame.mjs";
-import FolderGit2 from "lucide-react/dist/esm/icons/folder-git-2.mjs";
-import GitBranch from "lucide-react/dist/esm/icons/git-branch.mjs";
 import {
   HEATMAP_CELL_PX,
   HEATMAP_DAYS,
@@ -16,6 +11,7 @@ import {
   HEATMAP_SVG_WIDTH_PX,
   HEATMAP_WEEKS_DESKTOP,
 } from "@/components/charts/heatmap-layout";
+import { BentoReveal } from "@/components/ui/BentoReveal";
 import { Card } from "@/components/ui/Card";
 import { Section } from "@/components/ui/Section";
 import { Shimmer } from "@/components/ui/Shimmer";
@@ -83,20 +79,29 @@ export function GridCell({
 }: {
   className?: string;
   children: React.ReactNode;
-  /** 1/3 dashboard grid slot (~212px at 1012px); enables compact card layout. */
+  /** 1/3 dashboard grid slot; enables compact card layout. */
   narrow?: boolean;
-  /** 2/3 dashboard grid slot (~456px at 1012px); enables wide card container queries. */
+  /** 2/3 dashboard grid slot; enables wide card container queries. */
   wide?: boolean;
 }) {
   return (
-    <Card
-      className={cn("print-section", className)}
-      padding="md"
-      {...(narrow ? { "data-narrow": "" } : {})}
-      {...(wide ? { "data-wide": "" } : {})}
+    <BentoReveal
+      className={cn(
+        "print-section",
+        wide && "lg:col-span-2",
+        narrow && "lg:col-span-1",
+        className,
+      )}
     >
-      {children}
-    </Card>
+      <Card
+        className="h-full"
+        padding="lg"
+        {...(narrow ? { "data-narrow": "" } : {})}
+        {...(wide ? { "data-wide": "" } : {})}
+      >
+        {children}
+      </Card>
+    </BentoReveal>
   );
 }
 
@@ -275,11 +280,10 @@ function HeatmapGridSkeleton() {
 
 export function HeatmapSkeleton() {
   return (
-    <div className="print-section w-full min-w-0">
+    <GridCell className="min-w-0 overflow-hidden">
       <Section
         title="Contributions"
         subtitle="Push commits over the last 52 weeks"
-        icon={CalendarDays}
         embedded
         headerDivider={false}
       >
@@ -288,8 +292,8 @@ export function HeatmapSkeleton() {
             {Array.from({ length: 3 }, (_, index) => (
               <Shimmer
                 key={index}
-                className="rounded"
-                style={{ width: 40, height: 24 }}
+                className="rounded-full"
+                style={{ width: 48, height: 26 }}
               />
             ))}
           </div>
@@ -311,7 +315,7 @@ export function HeatmapSkeleton() {
           </div>
         </div>
       </Section>
-    </div>
+    </GridCell>
   );
 }
 
@@ -319,7 +323,7 @@ function CommitFrequencySkeletonInner() {
   const totalHeight = commitFrequencySkeletonHeightPx();
 
   return (
-    <Section title="Commit frequency" icon={BarChart3} embedded>
+    <Section title="Commit frequency" embedded>
       <div style={{ minHeight: totalHeight }} aria-hidden>
         {Array.from({ length: COMMIT_FREQUENCY_SUBSECTIONS }, (_, index) => (
           <div
@@ -356,7 +360,7 @@ export function ChartsSkeleton() {
 export function ReposSkeleton() {
   return (
     <GridCell className="min-w-0 overflow-hidden">
-      <Section title="Top repositories" icon={FolderGit2} embedded>
+      <Section title="Top repositories" embedded>
         <ul className={DASHBOARD_METRIC_GRID_REPOS_CLASS} aria-hidden>
           {REPO_TITLE_WIDTHS.map((titleWidth, index) => (
             <li key={titleWidth}>
@@ -399,7 +403,7 @@ export function ReposSkeleton() {
 export function StreakStatsSkeleton() {
   return (
     <GridCell className="min-w-0 overflow-hidden">
-      <Section title="Streak stats" icon={Flame} embedded headerDivider={false}>
+      <Section title="Streak stats" embedded headerDivider={false}>
         <div className="space-y-4" aria-hidden>
           <div className={DASHBOARD_METRIC_GRID_STREAK_CLASS}>
             {Array.from({ length: 3 }, (_, index) => (
@@ -459,7 +463,7 @@ export function ActivityListSkeleton() {
 
   return (
     <GridCell className="min-w-0 overflow-hidden">
-      <Section title="Recent activity" icon={GitBranch} embedded>
+      <Section title="Recent activity" embedded>
         <div style={{ minHeight: listHeight }} aria-hidden>
           <Shimmer
             className="rounded-md"
@@ -521,12 +525,15 @@ export function DashboardToolbarSkeleton() {
 
 export function MainSkeletonContent() {
   return (
-    <div className="flex flex-col gap-6 lg:gap-8">
-      <StatCardsSkeleton />
+    <div className="flex flex-col gap-6">
+      <div className="flex gap-4 border-b border-gh-gray-2 pb-2.5" aria-hidden>
+        {[72, 92, 68, 84].map((w) => (
+          <Shimmer key={w} className="rounded-md" style={{ height: 20, width: w }} />
+        ))}
+      </div>
       <div className="dashboard-grid">
         <HeatmapSkeleton />
-        <ReposSkeleton />
-        <StreakStatsSkeleton />
+        <ChartsSkeleton />
       </div>
     </div>
   );

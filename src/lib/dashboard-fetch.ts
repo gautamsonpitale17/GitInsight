@@ -15,7 +15,10 @@ import {
 export const getDashboardProfile = cache(fetchDashboardProfile);
 export const getDashboardActivity = cache(fetchDashboardActivity);
 export const getDashboardLanguages = cache(fetchDashboardLanguages);
-export const getDashboardRepos = cache(fetchDashboardRepos);
+export const getDashboardRepos = cache(async (username: string) => {
+  const result = await fetchDashboardRepos(username);
+  return { ...result, fetchedAt: Date.now() };
+});
 export const getDashboardStreaks = cache(fetchDashboardStreaks);
 export const getDashboardNetwork = cache(fetchDashboardNetwork);
 export const getDashboardStarred = cache(fetchDashboardStarred);

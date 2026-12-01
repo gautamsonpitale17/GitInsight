@@ -13,9 +13,32 @@ import {
   ProfileSidebarPanel,
 } from "@/components/dashboard/profile-sidebar-ui";
 import { ProfileTabNav } from "@/components/dashboard/ProfileTabNav";
+import { RateLimitToastEffect } from "@/components/dashboard/RateLimitToastEffect";
+import { RATE_LIMIT_MESSAGE } from "@/lib/dashboard-errors";
+import { getDashboardActivity, getDashboardProfile } from "@/lib/dashboard-fetch";
 import { parseProfileTab } from "@/lib/profile-tabs";
 import { ProfileSidebarContent } from "./sections/profile-sidebar";
 import { ProfileDashboard } from "./profile-dashboard";
+
+async function RateLimitNotice({ username }: { username: string }) {
+  const [profileRes, activityRes] = await Promise.all([
+    getDashboardProfile(username),
+    getDashboardActivity(username),
+  ]);
+
+  return (
+    <RateLimitToastEffect
+      username={username}
+      isStale={
+        profileRes.cacheStatus === "STALE" || activityRes.cacheStatus === "STALE"
+      }
+      isRateLimited={
+        profileRes.error === RATE_LIMIT_MESSAGE ||
+        activityRes.error === RATE_LIMIT_MESSAGE
+      }
+    />
+  );
+}
 
 /**
  * CDN Cache-Control target: `s-maxage=300, stale-while-revalidate=3600`.
@@ -78,6 +101,9 @@ export default async function UsernameDashboardPage({ params, searchParams }: Us
 
   const main = (
     <DashboardCaptureShell username={username}>
+      <Suspense fallback={null}>
+        <RateLimitNotice username={username} />
+      </Suspense>
       <div className="flex min-w-0 flex-col gap-6">
         <ProfileTabNav username={username} activeTab={tab} />
         <ProfileDashboard username={username} tab={tab} />

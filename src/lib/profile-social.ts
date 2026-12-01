@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache as reactCache } from "react";
+import { cache, CacheKeys } from "@/lib/cache";
 import { fetchGitHubGraphQL } from "@/lib/github-graphql";
 import {
   formatProfileLinkLabel,
@@ -30,26 +32,32 @@ const SOCIAL_ACCOUNTS_QUERY = `
   }
 `;
 
-/** GitHub GraphQL social accounts (LinkedIn, etc.) for the profile sidebar. */
-export async function fetchProfileSocialAccounts(
-  login: string,
-): Promise<ProfileSocialLink[]> {
+async function loadProfileSocialAccounts(login: string): Promise<ProfileSocialLink[]> {
   try {
-    const data = await fetchGitHubGraphQL<SocialAccountsResponse>(SOCIAL_ACCOUNTS_QUERY, {
-      login,
-    });
+    const { data } = await cache<ProfileSocialLink[]>(
+      CacheKeys.social(login),
+      async () => {
+        const result = await fetchGitHubGraphQL<SocialAccountsResponse>(SOCIAL_ACCOUNTS_QUERY, {
+          login,
+        });
+        const nodes = result.user?.socialAccounts?.nodes ?? [];
 
-    const nodes = data.user?.socialAccounts?.nodes ?? [];
+        return nodes
+          .filter((node) => node.url?.trim())
+          .map((node) => {
+            const href = node.url.trim();
+            const label = node.displayLabel?.trim() || formatProfileLinkLabel(href);
+            return { href, label };
+          });
+      },
+      600,
+    );
 
-    return nodes
-      .filter((node) => node.url?.trim())
-      .map((node) => {
-        const href = node.url.trim();
-        const label =
-          node.displayLabel?.trim() || formatProfileLinkLabel(href);
-        return { href, label };
-      });
+    return data;
   } catch {
     return [];
   }
 }
+
+/** GitHub GraphQL social accounts (LinkedIn, etc.) for the profile sidebar. */
+export const fetchProfileSocialAccounts = reactCache(loadProfileSocialAccounts);
