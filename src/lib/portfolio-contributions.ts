@@ -1,25 +1,22 @@
 import "server-only";
 
-import { fetchGitHubContributions, type ContributionsPayload } from "@/lib/contributions";
-import { fetchGitHub } from "@/lib/github-fetch";
-
-interface GitHubUserCreatedAt {
-  created_at: string;
-}
+import { cacheWithSWR, CacheKeys } from "@/lib/cache";
+import { fetchUserContributions, type ContributionsPayload } from "@/lib/contributions";
+import { GITHUB_API_TIMEOUT_MS, withTimeout } from "@/lib/timeout";
 
 /** Server-side contribution calendar for the portfolio heatmap (SSR + hydration). */
 export async function loadPortfolioContributions(
   username: string,
 ): Promise<ContributionsPayload | null> {
   try {
-    const userResponse = await fetchGitHub(`/users/${encodeURIComponent(username)}`);
+    const { data } = await cacheWithSWR(
+      CacheKeys.contributions(username),
+      () => withTimeout(fetchUserContributions(username), GITHUB_API_TIMEOUT_MS),
+      300,
+      3600,
+    );
 
-    if (!userResponse.ok) {
-      return null;
-    }
-
-    const user = (await userResponse.json()) as GitHubUserCreatedAt;
-    return fetchGitHubContributions(username, user.created_at);
+    return data;
   } catch {
     return null;
   }

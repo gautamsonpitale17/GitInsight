@@ -48,11 +48,16 @@ export async function handleGithubApiRouteError(
   const message = error instanceof Error ? error.message : "Unknown error";
 
   if (isRateLimitMessage(message)) {
+    const errorResetAt =
+      error instanceof Error && "resetAt" in error && typeof error.resetAt === "string"
+        ? error.resetAt
+        : null;
     const resetMatch = message.match(/"reset":\s*(\d+)/);
     const resetAt =
-      resetMatch !== null && resetMatch[1] !== undefined
+      errorResetAt ??
+      (resetMatch !== null && resetMatch[1] !== undefined
         ? new Date(Number.parseInt(resetMatch[1], 10) * 1000).toISOString()
-        : null;
+        : null);
 
     return apiErrorResponse(
       {

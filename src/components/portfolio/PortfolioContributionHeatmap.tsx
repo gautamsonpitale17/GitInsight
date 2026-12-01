@@ -26,6 +26,16 @@ type PortfolioContributionHeatmapProps = {
   initialPayload: ContributionsPayload | null;
 };
 
+class ContributionFetchError extends Error {
+  constructor(
+    message: string,
+    readonly resetAt?: string | null,
+  ) {
+    super(message);
+    this.name = "ContributionFetchError";
+  }
+}
+
 async function fetchContributions(username: string): Promise<ContributionsPayload> {
   const response = await fetch(
     `/api/github/contributions?username=${encodeURIComponent(username)}`,
@@ -33,11 +43,25 @@ async function fetchContributions(username: string): Promise<ContributionsPayloa
   );
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `Unable to load contributions (${response.status})`);
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      resetAt?: string | null;
+    } | null;
+    throw new ContributionFetchError(
+      body?.error ?? `Unable to load contributions (${response.status})`,
+      body?.resetAt ?? null,
+    );
   }
 
   return response.json() as Promise<ContributionsPayload>;
+}
+
+function isCooldownActive(resetAt: string | null): boolean {
+  if (!resetAt) {
+    return false;
+  }
+  const resetMs = new Date(resetAt).getTime();
+  return Number.isFinite(resetMs) && Date.now() < resetMs;
 }
 
 export function PortfolioContributionHeatmap({
@@ -46,19 +70,27 @@ export function PortfolioContributionHeatmap({
 }: PortfolioContributionHeatmapProps) {
   const [payload, setPayload] = useState<ContributionsPayload | null>(initialPayload);
   const [error, setError] = useState<string | null>(null);
+  const [resetAt, setResetAt] = useState<string | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
   const lastFocusRefreshRef = useRef(0);
+  const resetAtRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
 
   const refresh = useCallback(() => {
+    if (isCooldownActive(resetAtRef.current)) {
+      return;
+    }
+
     startRefresh(async () => {
       try {
         const next = await fetchContributions(username);
         if (!mountedRef.current) {
           return;
         }
+        resetAtRef.current = null;
         setPayload(next);
         setError(null);
+        setResetAt(null);
       } catch (refreshError) {
         if (!mountedRef.current) {
           return;
@@ -67,7 +99,11 @@ export function PortfolioContributionHeatmap({
           refreshError instanceof Error
             ? refreshError.message
             : "Unable to refresh contribution data";
+        const nextResetAt =
+          refreshError instanceof ContributionFetchError ? (refreshError.resetAt ?? null) : null;
+        resetAtRef.current = nextResetAt;
         setError(message);
+        setResetAt(nextResetAt);
       }
     });
   }, [username]);
@@ -147,7 +183,7 @@ export function PortfolioContributionHeatmap({
         </div>
       </div>
 
-      {error ? <SectionMessage message={error} variant="error" /> : null}
+      {error ? <SectionMessage message={error} resetAt={resetAt} variant="error" /> : null}
 
       {isLoading ? (
         <HeatmapChartSkeleton />

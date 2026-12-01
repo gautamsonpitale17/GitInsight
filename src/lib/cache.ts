@@ -2,6 +2,111 @@ import "server-only";
 
 import { Redis } from "@upstash/redis/cloudflare";
 
+interface MemoryCacheEntry {
+  value: unknown;
+  expiresAtMs: number;
+}
+
+const MEMORY_CACHE_MAX_ENTRIES = 500;
+const MEMORY_CACHE_GLOBAL_KEY = "__gitInsightMemoryCache";
+
+function getMemoryCacheStore(): Map<string, MemoryCacheEntry> {
+  const globalStore = globalThis as Record<string, unknown>;
+  const existing = globalStore[MEMORY_CACHE_GLOBAL_KEY];
+  if (existing instanceof Map) {
+    return existing as Map<string, MemoryCacheEntry>;
+  }
+
+  const created = new Map<string, MemoryCacheEntry>();
+  globalStore[MEMORY_CACHE_GLOBAL_KEY] = created;
+  return created;
+}
+
+function readMemoryEntry(store: Map<string, MemoryCacheEntry>, key: string): MemoryCacheEntry | null {
+  const entry = store.get(key);
+  if (!entry) {
+    return null;
+  }
+
+  if (Date.now() >= entry.expiresAtMs) {
+    store.delete(key);
+    return null;
+  }
+
+  return entry;
+}
+
+function writeMemoryEntry(
+  store: Map<string, MemoryCacheEntry>,
+  key: string,
+  ttlSeconds: number,
+  value: unknown,
+): void {
+  if (store.size >= MEMORY_CACHE_MAX_ENTRIES && !store.has(key)) {
+    const oldestKey = store.keys().next().value;
+    if (oldestKey !== undefined) {
+      store.delete(oldestKey);
+    }
+  }
+
+  store.set(key, {
+    value,
+    expiresAtMs: Date.now() + Math.max(1, ttlSeconds) * 1000,
+  });
+}
+
+function createInMemoryRedisFallback(): Redis {
+  const store = getMemoryCacheStore();
+
+  return {
+    get: async <T>(key: string) => {
+      const entry = readMemoryEntry(store, key);
+      return entry ? (entry.value as T) : null;
+    },
+    mget: async <T extends unknown[]>(...keys: string[]) =>
+      keys.map((key) => {
+        const entry = readMemoryEntry(store, key);
+        return entry ? entry.value : null;
+      }) as T,
+    setex: async (key: string, ttlSeconds: number, value: unknown) => {
+      writeMemoryEntry(store, key, ttlSeconds, value);
+      return "OK";
+    },
+    del: async (...keys: string[]) => {
+      let deleted = 0;
+      for (const key of keys) {
+        if (store.delete(key)) {
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    ttl: async (key: string) => {
+      const entry = readMemoryEntry(store, key);
+      if (!entry) {
+        return -2;
+      }
+      return Math.max(1, Math.ceil((entry.expiresAtMs - Date.now()) / 1000));
+    },
+    pipeline: () => {
+      const ops: Array<{ key: string; ttlSeconds: number; value: unknown }> = [];
+      const chain = {
+        setex(key: string, ttlSeconds: number, value: unknown) {
+          ops.push({ key, ttlSeconds, value });
+          return chain;
+        },
+        async exec() {
+          for (const op of ops) {
+            writeMemoryEntry(store, op.key, op.ttlSeconds, op.value);
+          }
+          return ops.map(() => "OK");
+        },
+      };
+      return chain;
+    },
+  } as unknown as Redis;
+}
+
 function createRedisClient(): Redis {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -10,22 +115,7 @@ function createRedisClient(): Redis {
     return new Redis({ url, token });
   }
 
-  return {
-    get: async () => null,
-    mget: async (...keys: string[]) => keys.map(() => null),
-    setex: async () => "OK",
-    pipeline: () => {
-      const chain = {
-        setex() {
-          return chain;
-        },
-        async exec() {
-          return [];
-        },
-      };
-      return chain;
-    },
-  } as unknown as Redis;
+  return createInMemoryRedisFallback();
 }
 
 let redisClient: Redis | undefined;
@@ -307,7 +397,7 @@ function scheduleBackgroundRevalidation<T>(
   staleTtlSeconds: number,
 ): void {
   const revalidate = () => {
-    void fetcher()
+    void dedupeInFlightRequest(key, fetcher)
       .then((fresh) => storeSWRValue(key, fresh, ttlSeconds, staleTtlSeconds))
       .catch(() => {
         // Keep serving stale data if background revalidation fails.
@@ -340,7 +430,7 @@ export async function cacheWithSWR<T>(
     return { data: value, status: "STALE" };
   }
 
-  const fresh = await fetcher();
+  const fresh = await dedupeInFlightRequest(key, fetcher);
   if (!options?.skipWrite) {
     await storeSWRValue(key, fresh, ttlSeconds, staleTtlSeconds);
   }

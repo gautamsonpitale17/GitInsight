@@ -1,5 +1,7 @@
 import type { HeatmapCell, HeatmapLevel } from "@/types/github";
-import { fetchGitHubGraphQL } from "@/lib/github-graphql";
+import { fetchGitHub, getGitHubRateLimitResetAt } from "@/lib/github-fetch";
+import { fetchGitHubGraphQL, GitHubGraphQLError } from "@/lib/github-graphql";
+import { isGitHubRateLimitResponse } from "@/lib/rate-limit-env";
 
 const CONTRIBUTION_LEVEL_MAP: Record<string, HeatmapLevel> = {
   NONE: 0,
@@ -57,61 +59,71 @@ type GraphQLContributionCalendar = {
   }>;
 };
 
-type UserContributionsQuery = {
-  user: {
-    createdAt: string;
-    contributionsCollection: {
-      contributionCalendar: GraphQLContributionCalendar;
-    };
-  } | null;
+type GraphQLContributionsCollection = {
+  contributionCalendar: GraphQLContributionCalendar;
 };
 
-const USER_CONTRIBUTIONS_QUERY = `
-  query UserContributions($login: String!, $from: DateTime!, $to: DateTime!) {
-    user(login: $login) {
-      createdAt
-      contributionsCollection(from: $from, to: $to) {
-        contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              contributionCount
-              date
-              contributionLevel
-            }
-          }
-        }
+type BatchedUserContributionsQuery = {
+  user: ({
+    rolling?: GraphQLContributionsCollection;
+  } & Record<string, GraphQLContributionsCollection | undefined>) | null;
+};
+
+const CONTRIBUTION_CALENDAR_FRAGMENT = `
+  fragment ContributionCalendarFields on ContributionCalendar {
+    totalContributions
+    weeks {
+      contributionDays {
+        contributionCount
+        date
+        contributionLevel
       }
     }
   }
 `;
 
-const USER_CONTRIBUTIONS_ROLLING_QUERY = `
-  query UserContributionsRolling($login: String!) {
-    user(login: $login) {
-      contributionsCollection {
+function yearAlias(year: number): string {
+  return `y_${year}`;
+}
+
+function buildBatchedContributionsRequest(
+  login: string,
+  years: number[],
+): { query: string; variables: Record<string, unknown> } {
+  const variableDecls = ["$login: String!"];
+  const variables: Record<string, unknown> = { login };
+  const yearFields: string[] = [];
+
+  for (const year of years) {
+    const fromKey = `from_${year}`;
+    const toKey = `to_${year}`;
+    const { from, to } = yearDateRange(year);
+    variableDecls.push(`$${fromKey}: DateTime!`, `$${toKey}: DateTime!`);
+    variables[fromKey] = from;
+    variables[toKey] = to;
+    yearFields.push(`
+      ${yearAlias(year)}: contributionsCollection(from: $${fromKey}, to: $${toKey}) {
         contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              contributionCount
-              date
-              contributionLevel
-            }
-          }
+          ...ContributionCalendarFields
         }
+      }`);
+  }
+
+  const query = `
+    ${CONTRIBUTION_CALENDAR_FRAGMENT}
+    query UserContributionsBatch(${variableDecls.join(", ")}) {
+      user(login: $login) {
+        rolling: contributionsCollection {
+          contributionCalendar {
+            ...ContributionCalendarFields
+          }
+        }${yearFields.join("")}
       }
     }
-  }
-`;
+  `;
 
-type UserContributionsRollingQuery = {
-  user: {
-    contributionsCollection: {
-      contributionCalendar: GraphQLContributionCalendar;
-    };
-  } | null;
-};
+  return { query, variables };
+}
 
 function contributionLevelFromGraphQL(level: string): HeatmapLevel {
   return CONTRIBUTION_LEVEL_MAP[level] ?? 0;
@@ -176,47 +188,6 @@ function collectActiveDates(calendar: GraphQLContributionCalendar): string[] {
   return activeDates;
 }
 
-async function fetchRollingYearCalendar(login: string): Promise<RollingYearCalendar | null> {
-  const data = await fetchGitHubGraphQL<UserContributionsRollingQuery>(
-    USER_CONTRIBUTIONS_ROLLING_QUERY,
-    { login },
-  );
-
-  const calendar = data.user?.contributionsCollection.contributionCalendar;
-  if (!calendar) {
-    return null;
-  }
-
-  return {
-    totalContributions: calendar.totalContributions,
-    heatmap: buildHeatmapFromContributionCalendar(calendar),
-  };
-}
-
-async function fetchContributionYear(
-  login: string,
-  year: number,
-): Promise<ContributionsYearData | null> {
-  const { from, to } = yearDateRange(year);
-  const data = await fetchGitHubGraphQL<UserContributionsQuery>(USER_CONTRIBUTIONS_QUERY, {
-    login,
-    from,
-    to,
-  });
-
-  const calendar = data.user?.contributionsCollection.contributionCalendar;
-  if (!calendar) {
-    return null;
-  }
-
-  return {
-    year,
-    totalContributions: calendar.totalContributions,
-    heatmap: buildHeatmapFromContributionCalendar(calendar),
-    activeDates: collectActiveDates(calendar),
-  };
-}
-
 /** Fetches official GitHub contribution calendars for each year since account creation. */
 export async function fetchGitHubContributions(
   login: string,
@@ -224,12 +195,36 @@ export async function fetchGitHubContributions(
 ): Promise<ContributionsPayload | null> {
   const accountCreatedAt = createdAt ?? new Date().toISOString();
   const years = getContributionYears(accountCreatedAt);
-  const [rollingYear, ...yearResults] = await Promise.all([
-    fetchRollingYearCalendar(login),
-    ...years.map((year) => fetchContributionYear(login, year)),
-  ]);
+  const { query, variables } = buildBatchedContributionsRequest(login, years);
+  const data = await fetchGitHubGraphQL<BatchedUserContributionsQuery>(query, variables);
 
-  const validYears = yearResults.filter((result): result is ContributionsYearData => result !== null);
+  if (!data.user) {
+    return null;
+  }
+
+  const rollingCalendar = data.user.rolling?.contributionCalendar;
+  const rollingYear: RollingYearCalendar | null = rollingCalendar
+    ? {
+        totalContributions: rollingCalendar.totalContributions,
+        heatmap: buildHeatmapFromContributionCalendar(rollingCalendar),
+      }
+    : null;
+
+  const validYears: ContributionsYearData[] = [];
+  for (const year of years) {
+    const calendar = data.user[yearAlias(year)]?.contributionCalendar;
+    if (!calendar) {
+      continue;
+    }
+
+    validYears.push({
+      year,
+      totalContributions: calendar.totalContributions,
+      heatmap: buildHeatmapFromContributionCalendar(calendar),
+      activeDates: collectActiveDates(calendar),
+    });
+  }
+
   if (!rollingYear && validYears.length === 0) {
     return null;
   }
@@ -267,4 +262,37 @@ export async function fetchGitHubContributions(
     activeDates: [...activeDateSet].sort(),
     source: "github_graphql",
   };
+}
+
+/** Resolves a user's `created_at` via REST and fetches their batched GraphQL contribution calendar. */
+export async function fetchUserContributions(
+  username: string,
+  options?: { onUserNotFound?: () => never },
+): Promise<ContributionsPayload> {
+  const userResponse = await fetchGitHub(`/users/${encodeURIComponent(username)}`);
+
+  if (userResponse.status === 404 && options?.onUserNotFound) {
+    options.onUserNotFound();
+  }
+
+  if (!userResponse.ok) {
+    const errorBody = await userResponse.text();
+    if (isGitHubRateLimitResponse(userResponse)) {
+      throw new GitHubGraphQLError(
+        `GitHub API request failed (${userResponse.status}): ${errorBody}`,
+        userResponse.status,
+        getGitHubRateLimitResetAt(userResponse),
+      );
+    }
+    throw new Error(`GitHub API request failed (${userResponse.status}): ${errorBody}`);
+  }
+
+  const user = (await userResponse.json()) as { created_at: string };
+  const contributions = await fetchGitHubContributions(username, user.created_at);
+
+  if (!contributions) {
+    throw new Error("Unable to load GitHub contribution calendar");
+  }
+
+  return contributions;
 }
