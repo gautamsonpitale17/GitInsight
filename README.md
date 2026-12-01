@@ -19,17 +19,77 @@ Enter any public GitHub username to explore multi-year contribution calendars, c
 
 ---
 
-## Architecture Overview
+## System Architecture
 
-```text
-Browser / RSC Page (/[username], /compare)
-  │
-  ├── Streaming <Suspense> + SmartErrorBoundary per section
-  ├── Server Analytics Layer (src/lib/analytics.ts)
-  │     └── React.cache() + Direct Service Layer (src/lib/github-services.ts)
-  │           ├── Batch Redis mget + SWR via Next.js after() (src/lib/cache.ts)
-  │           └── GitHub REST + GraphQL APIs (src/lib/github-fetch.ts)
-  └── API Routes (/api/github/*, /api/export/[username], /api/cache/*, /api/health)
+```mermaid
+flowchart TD
+  subgraph Client["Browser / Next.js Client"]
+    Pages["App Routes (/, /username, /compare, /about)"]
+    UI["Streaming Suspense + SmartErrorBoundary"]
+    Viz["Custom SVG Heatmaps + Recharts Bar/Timeline Charts"]
+    Pages --> UI --> Viz
+  end
+
+  subgraph Server["Next.js 16 App Router Server"]
+    Dedup["React.cache() Request Dedup (dashboard-fetch.ts)"]
+    Analytics["Analytics Engine (analytics.ts, analytics-metrics.ts)"]
+    Services["GitHub Service Layer (github-services.ts, contributions.ts)"]
+    API["API & Media Routes (/api/github/*, /api/export, /api/cache/*, /api/health, /api/vitals, /og)"]
+
+    Dedup --> Analytics --> Services
+    API --> Services
+  end
+
+  subgraph Cache["Caching & Resilience (cache.ts)"]
+    Redis["Upstash Redis REST (mget, setex, rate-limit state)"]
+    MemFallback["In-Memory LRU Fallback (500 entries when Redis unset)"]
+    SWR["Stale-While-Revalidate via Next.js after() + In-Flight Dedup"]
+
+    Services --> SWR
+    SWR --> Redis
+    SWR -.-> MemFallback
+  end
+
+  subgraph GitHub["Upstream GitHub APIs (github-fetch.ts)"]
+    GraphQL["GitHub GraphQL API (Multi-Year Calendars)"]
+    REST["GitHub REST API (Profile, Repos, Languages, Events, Stars)"]
+  end
+
+  Client -->|"RSC Stream / JSON"| Server
+  SWR -->|"Cache Miss or Background Refresh"| GitHub
+```
+
+### Caching & Stale-While-Revalidate Flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant RSC as App Router + React.cache()
+  participant R as Upstash Redis / Memory LRU
+  participant GH as GitHub REST & GraphQL
+
+  B->>RSC: Request /[username]
+  RSC->>R: Batch mget dashboard cache keys
+  alt Fresh cache hit
+    R-->>RSC: Cached payload
+    RSC-->>B: Stream HTML immediately
+  else Stale cache hit
+    R-->>RSC: Stale payload
+    RSC-->>B: Stream stale HTML immediately
+    RSC--)GH: after() background refresh (in-flight deduped)
+    GH-->>R: Write updated payload via setex
+  else Cache miss
+    RSC->>GH: Deduplicated fetch with timeout guard
+    alt Upstream rate limited
+      GH-->>RSC: 403/429 + reset timestamp
+      RSC-->>B: Graceful fallback + retry countdown
+    else Success
+      GH-->>RSC: Fresh GitHub metrics
+      RSC--)R: Cache payload + TTL
+      RSC-->>B: Stream rendered sections
+    end
+  end
 ```
 
 ---
@@ -97,3 +157,5 @@ Open [http://localhost:3000](http://localhost:3000).
 1. Push the repository to GitHub.
 2. Import the project in **Vercel** and add `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NEXT_PUBLIC_APP_URL`, and `CACHE_SECRET` under **Environment Variables**.
 3. Deploy — `/api/health` confirms runtime and cache backend status.
+
+
